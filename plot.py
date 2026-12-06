@@ -93,7 +93,58 @@ class PlotWindow(QtWidgets.QMainWindow):
 
 
     def updateplot(self):
-        return
+        # Update the plot the user selected in the table (must be visible)
+        selected_row = check_row_selected(self, self.plotTable, "plot")
+        if selected_row is None:
+            return
+        selectedPlotID = get_cell_text(self.plotTable, selected_row, 0)
+
+        # The new values come from the form
+        PlotID = self.plotID.text().strip()
+        PlotName = self.plotName.text().strip()
+        PlotStatus = self.status.currentText()
+
+        # Check the form before touching the database
+        if not check_required_fields(self, {"Plot ID": PlotID, "Plot Name": PlotName, "Status": PlotStatus}):
+            return
+
+        # The ID identifies the plot (crop cycles point to it), so it cannot be changed here
+        if PlotID != selectedPlotID.strip():
+            QtWidgets.QMessageBox.warning(
+                self, "Plot ID Cannot Be Changed",
+                f"The selected plot has ID {selectedPlotID.strip()}. The Plot ID cannot be changed.\n\n"
+                "To use a different ID, add a new plot instead.")
+            return
+
+        sql_query = """UPDATE Plots
+                       SET PlotName = ?, Status = ?
+                       WHERE PlotID = ?
+                    """
+
+        try:
+            with transaction() as cursor:
+                cursor.execute(sql_query, (PlotName, PlotStatus, selectedPlotID))
+                rows_updated = cursor.rowcount  # 0 means the plot no longer exists
+        except pyodbc.Error as error:
+            show_database_error(self, error, f"update plot {PlotID}")
+            return  # keep the form filled in so the user can fix it
+
+        if rows_updated == 0:
+            QtWidgets.QMessageBox.warning(
+                self, "Plot Not Found",
+                f"Plot ID: {PlotID} was not found in the database. It may have been deleted.")
+            return
+
+        # Only reached when the database update succeeded: show the new values in the table
+        self.plotTable.setItem(selected_row, 1, QTableWidgetItem(PlotName))
+        self.plotTable.setItem(selected_row, 2, QTableWidgetItem(PlotStatus))
+
+        QtWidgets.QMessageBox.information(
+            self, "Plot Updated", f"Plot ID: {PlotID} has been updated successfully.")
+        self.plotTable.clearSelection()
+        self.plotID.clear()
+        self.plotName.clear()
+        self.status.setCurrentIndex(0)
 
     def deleteplot(self):
         # Delete the plot the user selected in the table (must be visible)

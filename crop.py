@@ -109,7 +109,69 @@ class CropWindow(QtWidgets.QMainWindow):
 
 
     def updatecrop(self):
-        return
+        # Update the crop the user selected in the table (must be visible)
+        selected_row = check_row_selected(self, self.cropTable, "crop")
+        if selected_row is None:
+            return
+        selectedCropID = get_cell_text(self.cropTable, selected_row, 0)
+
+        # The new values come from the form
+        cropID = self.cropID.text().strip()
+        cropName = self.cropName.text().strip()
+        category = self.category.currentText()
+        GrowthDuration = self.growthDuration.text().strip()
+
+        # Check the form before touching the database
+        if not check_required_fields(self, {"Crop ID": cropID, "Crop Name": cropName,
+                                            "Category": category, "Growth Duration": GrowthDuration}):
+            return
+
+        # The ID identifies the crop (other tables point to it), so it cannot be changed here
+        if cropID != selectedCropID.strip():
+            QtWidgets.QMessageBox.warning(
+                self, "Crop ID Cannot Be Changed",
+                f"The selected crop has ID {selectedCropID.strip()}. The Crop ID cannot be changed.\n\n"
+                "To use a different ID, add a new crop instead.")
+            return
+
+        try:
+            # Both updates are saved together, or neither is saved
+            with transaction() as cursor:
+                sql_query = """UPDATE crops
+                               SET CropType = ?, GrowthDuration = ?
+                               WHERE CropID = ?
+                            """
+                cursor.execute(sql_query, (category, GrowthDuration, selectedCropID))
+                rows_updated = cursor.rowcount  # 0 means the crop no longer exists
+
+                # The crop name is stored in the Products table
+                if rows_updated > 0:
+                    sql_query = """UPDATE Products
+                                   SET ProductName = ?
+                                   WHERE ProductID = ?
+                                """
+                    cursor.execute(sql_query, (cropName, selectedCropID))
+        except pyodbc.Error as error:
+            show_database_error(self, error, f"update crop {cropID}")
+            return  # keep the form filled in so the user can fix it
+
+        if rows_updated == 0:
+            QtWidgets.QMessageBox.warning(
+                self, "Crop Not Found",
+                f"crop ID: {cropID} was not found in the database. It may have been deleted.")
+            return
+
+        # Only reached when the database update succeeded: show the new values in the table
+        self.cropTable.setItem(selected_row, 1, QTableWidgetItem(category))
+        self.cropTable.setItem(selected_row, 2, QTableWidgetItem(GrowthDuration))
+
+        QtWidgets.QMessageBox.information(
+            self, "crop Updated", f"crop ID: {cropID} has been updated successfully.")
+        self.cropTable.clearSelection()
+        self.cropID.clear()
+        self.cropName.clear()
+        self.growthDuration.clear()
+        self.category.setCurrentIndex(0)
 
     def deletecrop(self):
         # Delete the crop the user selected in the table (must be visible)
