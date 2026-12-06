@@ -25,6 +25,7 @@ class LivestockWindow(QtWidgets.QMainWindow):
         self.livestockTable.itemSelectionChanged.connect(self.get_selected_livestock_data)
         self.productTable.itemSelectionChanged.connect(self.get_selected_product_data)
         self.addAnimalButton.clicked.connect(self.addlivestock)
+        self.updateButton.clicked.connect(self.updatelivestock)
         self.addAnimalButton_2.clicked.connect(self.addproduct)
         self.deleteButton.clicked.connect(self.deletelivestock)
 
@@ -140,6 +141,65 @@ class LivestockWindow(QtWidgets.QMainWindow):
             self, "Livestock Added",
             f"Livestock ID: {LivestockID} has been inserted successfully.")
 
+        self.livestockID.clear()
+        self.name.clear()
+        self.quantity.clear()
+
+    def updatelivestock(self):
+        # Update the livestock the user selected in the table (must be visible)
+        selected_row = check_row_selected(self, self.livestockTable, "livestock record")
+        if selected_row is None:
+            return
+        selectedLivestockID = get_cell_text(self.livestockTable, selected_row, 0)
+
+        # The new values come from the form
+        LivestockID = self.livestockID.text().strip()
+        LivestockName = self.name.text().strip()
+
+        # Check the form before touching the database
+        if not check_required_fields(self, {"Livestock ID": LivestockID, "Livestock Name": LivestockName,
+                                            "Quantity": self.quantity.text()}):
+            return
+        Quantity = parse_whole_number(self, "Quantity", self.quantity.text())
+        if Quantity is None:
+            return
+
+        # The ID identifies the livestock (its products point to it), so it cannot be changed here
+        if LivestockID != selectedLivestockID.strip():
+            QtWidgets.QMessageBox.warning(
+                self, "Livestock ID Cannot Be Changed",
+                f"The selected livestock has ID {selectedLivestockID.strip()}. The Livestock ID cannot be changed.\n\n"
+                "To use a different ID, add a new livestock record instead.")
+            return
+
+        sql_query = """UPDATE livestock
+                       SET LivestockName = ?, LivestockQuantity = ?
+                       WHERE LivestockID = ?
+                    """
+
+        try:
+            with transaction() as cursor:
+                cursor.execute(sql_query, (LivestockName, Quantity, selectedLivestockID))
+                rows_updated = cursor.rowcount  # 0 means the livestock no longer exists
+        except pyodbc.Error as error:
+            show_database_error(self, error, f"update livestock {LivestockID}")
+            return  # keep the form filled in so the user can fix it
+
+        if rows_updated == 0:
+            QtWidgets.QMessageBox.warning(
+                self, "Livestock Not Found",
+                f"Livestock ID: {LivestockID} was not found in the database. It may have been deleted.")
+            return
+
+        # Only reached when the database update succeeded: show the new values in the table
+        self.livestockTable.setItem(selected_row, 1, QTableWidgetItem(LivestockName))
+        self.livestockTable.setItem(selected_row, 2, QTableWidgetItem(str(Quantity)))
+
+        QtWidgets.QMessageBox.information(
+            self, "Livestock Updated",
+            f"Livestock ID: {LivestockID} has been updated successfully.")
+
+        self.livestockTable.clearSelection()
         self.livestockID.clear()
         self.name.clear()
         self.quantity.clear()
