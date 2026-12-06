@@ -21,8 +21,6 @@ connection = pyodbc.connect(connection_string)
 cursor = connection.cursor()
 
 
-
-
 class LoginWindow(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()

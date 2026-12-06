@@ -114,7 +114,12 @@ border: 1px solid #5D5A4A;</string>
        </item>
        <item>
         <property name="text">
-         <string>In Use</string>
+         <string>Under maintenance</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>In use</string>
         </property>
        </item>
       </widget>
@@ -326,6 +331,9 @@ QTableWidget {
     gridline-color: #B8CDBA;
     alternate-background-color: #EAF2E7;
 } </string>
+     </property>
+     <property name="selectionBehavior">
+      <enum>QAbstractItemView::SelectRows</enum>
      </property>
      <property name="rowCount">
       <number>0</number>

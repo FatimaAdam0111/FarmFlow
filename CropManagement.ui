@@ -204,6 +204,11 @@ color: #5D5A4A</string>
          </item>
          <item>
           <property name="text">
+           <string>Cash Crop</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
            <string>Vegetable</string>
           </property>
          </item>
@@ -234,7 +239,7 @@ color: #5D5A4A</string>
      <item row="0" column="2">
       <layout class="QVBoxLayout" name="verticalLayout_2">
        <item>
-        <widget class="QPushButton" name="addCropButton">
+        <widget class="QPushButton" name="addButton">
          <property name="font">
           <font>
            <family>Poor Richard</family>
@@ -350,12 +355,19 @@ color:  #087438</string>
       <string notr="true">QHeaderView::section {
     background-color: #94b375;
     color: #5D5A4A;
+    border: 1px solid #5D5A4A;
     padding: 6px;
     font-weight: bold;
 }
 QTableWidget {
-background-color: #b3ce9a;
-}</string>
+    background-color: #b3ce9a;
+    color: #5f734c;
+    gridline-color: #B8CDBA;
+    alternate-background-color: #EAF2E7;
+} </string>
+     </property>
+     <property name="selectionBehavior">
+      <enum>QAbstractItemView::SelectRows</enum>
      </property>
      <property name="rowCount">
       <number>0</number>
