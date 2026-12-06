@@ -2,21 +2,12 @@ from PyQt6 import QtWidgets, uic
 from PyQt6.QtWidgets import QApplication, QMainWindow, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QHeaderView
 import pyodbc
 
-server =  r'localhost\SQLEXPRESS'
-database = 'FarmFlow'  # Name of your Northwind database
-use_windows_authentication = True  # Set to True to use Windows Authentication
-username = 'sa'  # Specify a username if not using Windows Authentication
-password = 'Fall2022.dbms'  # Specify a password if not using Windows Authentication
+# Shared database connection and error messages (see db.py)
+from db import transaction, fetch_all, fetch_one, show_database_error
+# Shared search bar, table and validation helpers (see ui_helpers.py)
+from ui_helpers import (add_search_bar, fill_table, add_table_row, get_selected_row, get_cell_text,
+                        check_required_fields, check_row_selected, parse_whole_number)
 
-
-# Create the connection string based on the authentication method chosen
-if use_windows_authentication:
-    connection_string = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={server};DATABASE={database};Trusted_Connection=yes;'
-else:
-    connection_string = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={server};DATABASE={database};UID={username};PWD={password}'
-connection = pyodbc.connect(connection_string)
-
-cursor = connection.cursor()
 
 class LivestockWindow(QtWidgets.QMainWindow):
     def __init__(self):
@@ -24,14 +15,19 @@ class LivestockWindow(QtWidgets.QMainWindow):
         uic.loadUi("LivestockManagement.ui", self)
 
         self.BACKBUTTON.clicked.connect(self.go_back)
-        self.populate_livestock()
-        self.populate_livestock_product()
+        # Search bars above both tables (filter while typing)
+        self.livestockSearch = add_search_bar(self.livestockTable, "Search livestock...")
+        self.productSearch = add_search_bar(self.productTable, "Search livestock products...")
+        # Only load the second table if the first one loaded, so the user
+        # does not get the same "cannot connect" message twice
+        if self.populate_livestock():
+            self.populate_livestock_product()
         self.livestockTable.itemSelectionChanged.connect(self.get_selected_livestock_data)
         self.productTable.itemSelectionChanged.connect(self.get_selected_product_data)
         self.addAnimalButton.clicked.connect(self.addlivestock)
         self.addAnimalButton_2.clicked.connect(self.addproduct)
         self.deleteButton.clicked.connect(self.deletelivestock)
-        
+
     def go_back(self):
         from menu import MenuWindow
         self.next_window = MenuWindow()
@@ -39,82 +35,106 @@ class LivestockWindow(QtWidgets.QMainWindow):
         self.close()
 
     def populate_livestock(self):
-        cursor.execute("select * from livestock")
-        
-        # Fetch all rows and populate the table
-        for row_index, row_data in enumerate(cursor.fetchall()):
-            self.livestockTable.insertRow(row_index)
-            for col_index, cell_data in enumerate(row_data):
-                item = QTableWidgetItem(str(cell_data))
-                self.livestockTable.setItem(row_index, col_index, item)
+        """Loads the livestock table. Returns False if the database could not be read."""
+        try:
+            rows = fetch_all("select * from livestock")
+        except pyodbc.Error as error:
+            show_database_error(self, error, "load the livestock")
+            return False
+
+        # Fill the table (the search bar re-applies its filter automatically)
+        fill_table(self.livestockTable, rows)
 
         header = self.livestockTable.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        return True
 
     def populate_livestock_product(self):
-        cursor.execute("SELECT LivestockID FROM livestock")
+        try:
+            livestock_rows = fetch_all("SELECT LivestockID FROM livestock")
+            product_rows = fetch_all("select * from LivestockProducts")
+        except pyodbc.Error as error:
+            show_database_error(self, error, "load the livestock products")
+            return
 
-        for row in cursor.fetchall():
+        # Livestock IDs for the drop-down (cleared first so a refresh does not duplicate them)
+        self.livestock.clear()
+        for row in livestock_rows:
             self.livestock.addItem(str(row[0]))
-        
-        cursor.execute("select * from LivestockProducts")
-        
-        # Fetch all rows and populate the table
-        for row_index, row_data in enumerate(cursor.fetchall()):
-            self.productTable.insertRow(row_index)
-            for col_index, cell_data in enumerate(row_data):
-                item = QTableWidgetItem(str(cell_data))
-                self.productTable.setItem(row_index, col_index, item)
+
+        # Fill the table (the search bar re-applies its filter automatically)
+        fill_table(self.productTable, product_rows)
 
         header = self.productTable.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
 
     def get_selected_livestock_data(self):
-               
-        selected_row = self.livestockTable.currentRow()
-        LivestockID = self.livestockTable.item(selected_row, 0).text()
-        LivestockName = self.livestockTable.item(selected_row, 1).text()
-        Quantity = self.livestockTable.item(selected_row, 2).text()
+        # Nothing selected (e.g. the row was hidden by the search) -> nothing to show
+        selected_row = get_selected_row(self.livestockTable)
+        if selected_row is None:
+            return
+
+        LivestockID = get_cell_text(self.livestockTable, selected_row, 0)
+        LivestockName = get_cell_text(self.livestockTable, selected_row, 1)
+        Quantity = get_cell_text(self.livestockTable, selected_row, 2)
         self.livestockID.setText(LivestockID)
         self.name.setText(LivestockName)
         self.quantity.setText(Quantity)
-                
 
-    def get_selected_product_data(self):    
 
-        selected_row = self.productTable.currentRow()
-        LivestockID = self.productTable.item(selected_row, 0).text()
-        ProductID = self.productTable.item(selected_row, 1).text()
+    def get_selected_product_data(self):
+        # Nothing selected (e.g. the row was hidden by the search) -> nothing to show
+        selected_row = get_selected_row(self.productTable)
+        if selected_row is None:
+            return
+
+        LivestockID = get_cell_text(self.productTable, selected_row, 0)
+        ProductID = get_cell_text(self.productTable, selected_row, 1)
         self.livestock.setCurrentText(LivestockID)
         self.productid.setText(ProductID)
-        
-        query="select ProductName from products where productID=?"
-        cursor.execute(query, ProductID)
-        ProductName=cursor.fetchone()
-        self.productname.setText(ProductName[0])
+
+        # The product name is stored in the Products table
+        query = "select ProductName from products where productID=?"
+        try:
+            ProductName = fetch_one(query, (ProductID,))
+        except pyodbc.Error as error:
+            show_database_error(self, error, "load the product name")
+            return
+
+        if ProductName is None:
+            self.productname.clear()  # no matching product found
+        else:
+            self.productname.setText(ProductName[0])
 
 
     def addlivestock(self):
-        LivestockID = self.livestockID.text()
-        LivestockName = self.name.text()
-        Quantity = self.quantity.text()
+        LivestockID = self.livestockID.text().strip()
+        LivestockName = self.name.text().strip()
+
+        # Check the form before touching the database
+        if not check_required_fields(self, {"Livestock ID": LivestockID, "Livestock Name": LivestockName,
+                                            "Quantity": self.quantity.text()}):
+            return
+        Quantity = parse_whole_number(self, "Quantity", self.quantity.text())
+        if Quantity is None:
+            return
 
         sql_query = """INSERT INTO livestock
                     VALUES (?, ?, ?)
                     """
 
-        cursor.execute(sql_query, (LivestockID, LivestockName, Quantity))
-        connection.commit()
+        try:
+            with transaction() as cursor:
+                cursor.execute(sql_query, (LivestockID, LivestockName, Quantity))
+        except pyodbc.Error as error:
+            show_database_error(self, error, "add the livestock")
+            return  # keep the form filled in so the user can fix it
 
-        row_position = self.livestockTable.rowCount()
-        self.livestockTable.insertRow(row_position)
-
-        self.livestockTable.setItem(row_position, 0, QTableWidgetItem(LivestockID))
-        self.livestockTable.setItem(row_position, 1, QTableWidgetItem(LivestockName))
-        self.livestockTable.setItem(row_position, 2, QTableWidgetItem(Quantity))
+        # Only reached when the database insert succeeded
+        add_table_row(self.livestockTable, [LivestockID, LivestockName, Quantity])
 
         QtWidgets.QMessageBox.information(
             self, "Livestock Added",
@@ -126,28 +146,32 @@ class LivestockWindow(QtWidgets.QMainWindow):
 
     def addproduct(self):
         LivestockID = self.livestock.currentText()
-        ProductID = self.productid.text()
-        ProductName = self.productname.text()
+        ProductID = self.productid.text().strip()
+        ProductName = self.productname.text().strip()
 
-        sql_query = """INSERT INTO Products
-                    VALUES (?, ?, ?)
-                    """
+        # Check the form before touching the database
+        if not check_required_fields(self, {"Livestock": LivestockID, "Product ID": ProductID,
+                                            "Product Name": ProductName}):
+            return
 
-        cursor.execute(sql_query, (ProductID, ProductName, "Livestock"))
+        try:
+            # Both inserts are saved together, or neither is saved
+            with transaction() as cursor:
+                sql_query = """INSERT INTO Products
+                            VALUES (?, ?, ?)
+                            """
+                cursor.execute(sql_query, (ProductID, ProductName, "Livestock"))
 
-        sql_query = """Insert into LivestockProducts
-                    Values (?, ?)
-                    """
+                sql_query = """Insert into LivestockProducts
+                            Values (?, ?)
+                            """
+                cursor.execute(sql_query, (LivestockID, ProductID))
+        except pyodbc.Error as error:
+            show_database_error(self, error, "add the product")
+            return  # keep the form filled in so the user can fix it
 
-        cursor.execute(sql_query, (LivestockID, ProductID))
-
-        connection.commit()
-
-        row_position = self.productTable.rowCount()
-        self.productTable.insertRow(row_position)
-
-        self.productTable.setItem(row_position, 0, QTableWidgetItem(LivestockID))
-        self.productTable.setItem(row_position, 1, QTableWidgetItem(ProductID))
+        # Only reached when the database insert succeeded
+        add_table_row(self.productTable, [LivestockID, ProductID])
 
         QtWidgets.QMessageBox.information(
             self, "Product Added",
@@ -159,30 +183,50 @@ class LivestockWindow(QtWidgets.QMainWindow):
 
 
     def deletelivestock(self):
-        livestockID = self.livestockID.text()
-        sql_query = """DELETE FROM Livestock
-                        WHERE livestockID = ?
-                    """
+        # Delete the livestock the user selected in the table (must be visible)
+        selected_row = check_row_selected(self, self.livestockTable, "livestock record")
+        if selected_row is None:
+            return
+        livestockID = get_cell_text(self.livestockTable, selected_row, 0)
 
-        cursor.execute(sql_query, (livestockID,))
-        connection.commit()
+        try:
+            # All deletes are saved together, or none of them are.
+            # Linked rows are deleted before the rows they point to,
+            # so no foreign key is broken along the way.
+            with transaction() as cursor:
+                # 1. Remember which products belong to this livestock
+                sql_query = """SELECT ProductID FROM livestockProducts
+                                WHERE LivestockID = ?
+                            """
+                cursor.execute(sql_query, (livestockID,))
+                productIDs = [row[0] for row in cursor.fetchall()]
 
-        sql_query = """DELETE FROM products
-                        WHERE ProductID in (select ProductID from livestockProducts where LivestockID=?)
-                    """
+                # 2. Remove the livestock-product links
+                sql_query = """DELETE FROM livestockproducts
+                                WHERE livestockID = ?
+                            """
+                cursor.execute(sql_query, (livestockID,))
 
-        cursor.execute(sql_query, (livestockID,))
-        connection.commit()
+                # 3. Remove those products
+                sql_query = """DELETE FROM products
+                                WHERE ProductID = ?
+                            """
+                for productID in productIDs:
+                    cursor.execute(sql_query, (productID,))
 
-        sql_query = """DELETE FROM livestockproducts
-                        WHERE livestockID = ?
-                    """
+                # 4. Remove the livestock itself
+                sql_query = """DELETE FROM Livestock
+                                WHERE livestockID = ?
+                            """
+                cursor.execute(sql_query, (livestockID,))
+        except pyodbc.Error as error:
+            show_database_error(self, error, f"delete livestock {livestockID}")
+            return
 
-        cursor.execute(sql_query, (livestockID,))
-        connection.commit()
-
-        selected_row = self.livestockTable.currentRow()
+        # Only reached when the database delete succeeded
         self.livestockTable.removeRow(selected_row)
+        # Its products were deleted too, so reload the products table and drop-down
+        self.populate_livestock_product()
 
         QtWidgets.QMessageBox.information(
             self, "Livestock Deleted",

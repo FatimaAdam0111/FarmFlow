@@ -2,21 +2,10 @@ from PyQt6 import QtWidgets, uic
 from PyQt6.QtWidgets import QApplication, QMainWindow, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QHeaderView
 import pyodbc
 
-server =  r'localhost\SQLEXPRESS'
-database = 'FarmFlow'  # Name of your Northwind database
-use_windows_authentication = True  # Set to True to use Windows Authentication
-username = 'sa'  # Specify a username if not using Windows Authentication
-password = 'Fall2022.dbms'  # Specify a password if not using Windows Authentication
-
-
-# Create the connection string based on the authentication method chosen
-if use_windows_authentication:
-    connection_string = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={server};DATABASE={database};Trusted_Connection=yes;'
-else:
-    connection_string = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={server};DATABASE={database};UID={username};PWD={password}'
-connection = pyodbc.connect(connection_string)
-
-cursor = connection.cursor()
+# Shared database connection and error messages (see db.py)
+from db import fetch_all, show_database_error
+# Shared search bar and table helpers (see ui_helpers.py)
+from ui_helpers import add_search_bar, fill_table
 
 class IngredientsWindow(QtWidgets.QMainWindow):
     def __init__(self):
@@ -24,6 +13,8 @@ class IngredientsWindow(QtWidgets.QMainWindow):
         uic.loadUi("RecipeIngredient.ui", self)
 
         self.BACKBUTTON.clicked.connect(self.go_back)
+        # Search bar above the table (filters while typing)
+        self.ingredientsSearch = add_search_bar(self.ingredientsTable, "Search recipe ingredients...")
         self.populate_ingredients()
 
     def go_back(self):
@@ -33,14 +24,14 @@ class IngredientsWindow(QtWidgets.QMainWindow):
             self.close()
 
     def populate_ingredients(self):
-        cursor.execute("select * from recipeingredient")
-         
-        # Fetch all rows and populate the table
-        for row_index, row_data in enumerate(cursor.fetchall()):
-            self.ingredientsTable.insertRow(row_index)
-            for col_index, cell_data in enumerate(row_data):
-                item = QTableWidgetItem(str(cell_data))
-                self.ingredientsTable.setItem(row_index, col_index, item)
+        try:
+            rows = fetch_all("select * from recipeingredient")
+        except pyodbc.Error as error:
+            show_database_error(self, error, "load the recipe ingredients")
+            return
+
+        # Fill the table (the search bar re-applies its filter automatically)
+        fill_table(self.ingredientsTable, rows)
 
         header = self.ingredientsTable.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
