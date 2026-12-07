@@ -6,7 +6,6 @@ from workstation import WorkstationWindow
 from products import ProductsWindow
 from production import ProductionWindow
 from inventory import InventoryWindow
-from recipe import RecipeWindow
 from ingredients import IngredientsWindow
 
 

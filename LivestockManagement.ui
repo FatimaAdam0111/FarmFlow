@@ -705,7 +705,7 @@ background-color: #d5e9c1;</string>
         <x>10</x>
         <y>41</y>
         <width>97</width>
-        <height>141</height>
+        <height>181</height>
        </rect>
       </property>
       <layout class="QVBoxLayout" name="verticalLayout_11">

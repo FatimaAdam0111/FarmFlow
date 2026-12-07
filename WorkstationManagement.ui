@@ -600,7 +600,7 @@ QTableWidget {
      </property>
      <layout class="QVBoxLayout" name="verticalLayout_5">
       <item>
-       <widget class="QLineEdit" name="recipeName_2">
+       <widget class="QLineEdit" name="recipeName">
         <property name="font">
          <font>
           <family>Poor Richard</family>
@@ -617,7 +617,7 @@ color: #5D5A4A;</string>
        </widget>
       </item>
       <item>
-       <widget class="QComboBox" name="workstation_2">
+       <widget class="QComboBox" name="workstation">
         <property name="font">
          <font>
           <family>Poor Richard</family>
@@ -651,7 +651,7 @@ color: #5D5A4A;</string>
        </widget>
       </item>
       <item>
-       <widget class="QLineEdit" name="outputQuantity_2">
+       <widget class="QLineEdit" name="unit1">
         <property name="font">
          <font>
           <family>Poor Richard</family>
@@ -700,7 +700,7 @@ color: #5D5A4A;
        </widget>
       </item>
       <item>
-       <widget class="QPushButton" name="updateButton_2">
+       <widget class="QPushButton" name="updateButton1">
         <property name="font">
          <font>
           <family>Poor Richard</family>
@@ -720,7 +720,7 @@ color: #5D5A4A;
        </widget>
       </item>
       <item>
-       <widget class="QPushButton" name="deleteButton_2">
+       <widget class="QPushButton" name="deleteButton1">
         <property name="font">
          <font>
           <family>Poor Richard</family>
@@ -740,7 +740,7 @@ color: #5D5A4A;
        </widget>
       </item>
       <item>
-       <widget class="QPushButton" name="clearButton_2">
+       <widget class="QPushButton" name="clearButton1">
         <property name="font">
          <font>
           <family>Poor Richard</family>
@@ -870,7 +870,7 @@ background-color: #b3ce9a;
     <property name="title">
      <string>Ingredients</string>
     </property>
-    <widget class="QWidget" name="">
+    <widget class="QWidget" name="layoutWidget">
      <property name="geometry">
       <rect>
        <x>330</x>
@@ -881,7 +881,7 @@ background-color: #b3ce9a;
      </property>
      <layout class="QVBoxLayout" name="verticalLayout_6">
       <item>
-       <widget class="QPushButton" name="addButton_2">
+       <widget class="QPushButton" name="addButton2">
         <property name="font">
          <font>
           <family>Poor Richard</family>
@@ -900,7 +900,7 @@ color: #5f734c;</string>
        </widget>
       </item>
       <item>
-       <widget class="QPushButton" name="updateButton_3">
+       <widget class="QPushButton" name="updateButton2">
         <property name="font">
          <font>
           <family>Poor Richard</family>
@@ -919,7 +919,7 @@ color: #5f734c;</string>
        </widget>
       </item>
       <item>
-       <widget class="QPushButton" name="deleteButton_3">
+       <widget class="QPushButton" name="deleteButton2">
         <property name="font">
          <font>
           <family>Poor Richard</family>
@@ -938,7 +938,7 @@ color: #5f734c;</string>
        </widget>
       </item>
       <item>
-       <widget class="QPushButton" name="clearButton_3">
+       <widget class="QPushButton" name="clearButton2">
         <property name="font">
          <font>
           <family>Poor Richard</family>
@@ -958,7 +958,7 @@ color: #5f734c;</string>
       </item>
      </layout>
     </widget>
-    <widget class="QWidget" name="">
+    <widget class="QWidget" name="layoutWidget">
      <property name="geometry">
       <rect>
        <x>11</x>
