@@ -166,6 +166,11 @@ insert into CropCycle values
 ('CC005', 'PROD005', 'P006', '2026-06-01', '2026-09-09', '004'),
 ('CC006', 'PROD006', 'P007', '2026-06-01', '2026-08-30', '004');
 
+--Crop production: how much was harvested, in grams (the unit of the crops in the inventory).
+--Empty (NULL) until the crop is harvested. The harvested amount is added to the inventory.
+alter table CropCycle add
+Quantity int null;
+
 
 --Inventory table
 create table Inventory(
@@ -176,16 +181,21 @@ LastUpdated date not null,
 foreign key (ProductID) references Products(ProductID)
 );
 
+--Enough wheat, milk, eggs, strawberries and wheat flour to make Wheat Flour, Bread, Cheese,
+--Butter, Yoghurt, Strawberry Jam and Strawberry Cake from their recipes
 insert into Inventory values
-('PROD001', 300, 'g', '2026-06-01'),
+('PROD001', 10000, 'g', '2026-06-01'),
 ('PROD002', 400, 'g', '2026-06-02'),
 ('PROD003', 1000, 'g', '2026-06-03'),
 ('PROD004', 500, 'g', '2026-06-01'),
 ('PROD012', 700, 'g', '2026-06-02'),
-('PROD013', 300, 'ml', '2026-06-03'),
+('PROD013', 10000, 'ml', '2026-06-03'),
 ('PROD014', 400, 'g', '2026-06-01'),
 ('PROD015', 1000, 'ml', '2026-06-02'),
-('PROD007', 500, 'g', '2026-06-03');
+('PROD007', 500, 'g', '2026-06-03'),
+('PROD011', 3000, 'g', '2026-06-03'),
+('PROD016', 30, 'unit', '2026-06-03'),
+('PROD017', 2000, 'g', '2026-06-03');
 
 --FarmProduction table
 create table FarmProduction(
@@ -236,8 +246,8 @@ insert into Recipe values
 ('R013', 'W003', 'PROD029', 1000, 'g'),
 ('R014', 'W001', 'PROD030', 1, 'unit');
 
---Workstation production: which recipe was used and which Manager recorded it.
---Both are empty (NULL) for crop and livestock production, which do not use a recipe.
+--Production: which recipe was used (only workstation production uses a recipe, NULL otherwise)
+--and which Manager recorded it (NULL for the sample production records above).
 alter table FarmProduction add
 RecipeID char(4) null foreign key references Recipe(RecipeID),
 Manager char(3) null foreign key references Users(UserID);

@@ -7,6 +7,8 @@ import pyodbc
 from db import transaction, fetch_all, fetch_one, show_database_error
 # Automatic IDs (see db.py)
 from db import next_id, preview_id, LIVESTOCK_ID, PRODUCT_ID, PRODUCTION_ID
+# Inventory changes made by production (see db.py)
+from db import apply_stock_changes
 # Shared search bar, table and validation helpers (see ui_helpers.py)
 from ui_helpers import (add_search_bar, fill_table, add_table_row, get_selected_row, get_cell_text,
                         check_required_fields, check_row_selected, parse_whole_number)
@@ -37,6 +39,19 @@ class LivestockWindow(QtWidgets.QMainWindow):
         # Search bars above both tables (filter while typing)
         self.livestockSearch = add_search_bar(self.livestockTable, "Search livestock...")
         self.productSearch = add_search_bar(self.productTable, "Search livestock products...")
+        # The livestock products table shows the livestock and product names.
+        # Two hidden columns keep their IDs (used by update and delete).
+        self.productTable.setColumnCount(4)
+        self.productTable.setHorizontalHeaderItem(0, QTableWidgetItem("Livestock"))
+        self.productTable.setHorizontalHeaderItem(1, QTableWidgetItem("Product Name"))
+        self.productTable.setColumnHidden(2, True)
+        self.productTable.setColumnHidden(3, True)
+        # The drop-downs show names now, not IDs
+        self.animalIDLabel_2.setText("Livestock:")
+        self.productTypeLabel_2.setText("Product:")
+        # The production table keeps the product ID in a hidden 6th column
+        self.productionTable.setColumnCount(6)
+        self.productionTable.setColumnHidden(5, True)
         # Only load the second table if the first one loaded, so the user
         # does not get the same "cannot connect" message twice
         if self.populate_livestock():
@@ -55,8 +70,8 @@ class LivestockWindow(QtWidgets.QMainWindow):
 
         # Livestock product production (rows of FarmProduction for livestock products)
         self.productionSearch = add_search_bar(self.productionTable, "Search livestock production...")
-        # Milk is recorded in ml, so add the units the drop-down in the .ui file does not have
-        for unit in ["g", "kg", "ml", "litre", "piece"]:
+        # Milk is recorded in ml and eggs in units, so add the units the drop-down in the .ui file does not have
+        for unit in ["g", "kg", "ml", "litre", "piece", "unit"]:
             if self.unit_2.findText(unit) < 0:
                 self.unit_2.addItem(unit)
         self.orderDate_2.setDate(QDate.currentDate())
@@ -104,22 +119,29 @@ class LivestockWindow(QtWidgets.QMainWindow):
 
     def populate_livestock_product(self):
         try:
-            livestock_rows = fetch_all("SELECT LivestockID FROM livestock")
-            product_rows = fetch_all("select * from LivestockProducts")
+            livestock_rows = fetch_all("SELECT LivestockID, LivestockName FROM livestock")
+            # Columns: livestock name, product name, then the two IDs for the hidden columns
+            product_rows = fetch_all("""SELECT L.LivestockName, P.ProductName, LP.LivestockID, LP.LivestockProductID
+                                        FROM LivestockProducts LP
+                                        JOIN Livestock L ON L.LivestockID = LP.LivestockID
+                                        JOIN Products P ON P.ProductID = LP.LivestockProductID""")
         except pyodbc.Error as error:
             show_database_error(self, error, "load the livestock products")
             return
 
-        # Livestock IDs for the drop-down (cleared first so a refresh does not duplicate them)
+        # Livestock for the drop-down: shows the name, keeps the ID hidden
+        # (cleared first so a refresh does not duplicate them)
         self.livestock.clear()
         for row in livestock_rows:
-            self.livestock.addItem(str(row[0]))
+            self.livestock.addItem(str(row[1]), str(row[0]).strip())
 
-        # Livestock product IDs for the production drop-down (only these can be produced here)
+        # Livestock products for the production drop-down: shows the name, keeps the ID hidden
+        # (only these can be produced here)
         self.product_2.clear()
         for row in product_rows:
-            if self.product_2.findText(str(row[1])) < 0:
-                self.product_2.addItem(str(row[1]))
+            productID = str(row[3]).strip()
+            if self.product_2.findData(productID) < 0:
+                self.product_2.addItem(str(row[1]), productID)
 
         # Fill the table (the search bar re-applies its filter automatically)
         fill_table(self.productTable, product_rows)
@@ -148,9 +170,12 @@ class LivestockWindow(QtWidgets.QMainWindow):
         if selected_row is None:
             return
 
-        LivestockID = get_cell_text(self.productTable, selected_row, 0)
-        ProductID = get_cell_text(self.productTable, selected_row, 1)
-        self.livestock.setCurrentText(LivestockID)
+        # Columns: 0 Livestock name, 1 Product name, 2 Livestock ID (hidden), 3 Product ID (hidden)
+        LivestockID = get_cell_text(self.productTable, selected_row, 2).strip()
+        ProductID = get_cell_text(self.productTable, selected_row, 3).strip()
+        index = self.livestock.findData(LivestockID)
+        if index >= 0:
+            self.livestock.setCurrentIndex(index)
         self.productid.setText(ProductID)
 
         # The product name is stored in the Products table
@@ -269,7 +294,7 @@ class LivestockWindow(QtWidgets.QMainWindow):
     def addproduct(self):
         if not check_role(self, "Admin", "add livestock products"):
             return
-        LivestockID = self.livestock.currentText()
+        LivestockID = self.livestock.currentData() or ""   # the drop-down shows the name, keeps the ID
         ProductID = self.productid.text().strip()
         ProductName = self.productname.text().strip()
 
@@ -287,7 +312,8 @@ class LivestockWindow(QtWidgets.QMainWindow):
                 sql_query = """INSERT INTO Products
                             VALUES (?, ?, ?)
                             """
-                cursor.execute(sql_query, (ProductID, ProductName, "Livestock"))
+                # Same category as the livestock products in Projectdatabase.sql
+                cursor.execute(sql_query, (ProductID, ProductName, "Animal Product"))
 
                 sql_query = """Insert into LivestockProducts
                             Values (?, ?)
@@ -388,11 +414,12 @@ class LivestockWindow(QtWidgets.QMainWindow):
         selected_row = check_row_selected(self, self.productTable, "livestock product")
         if selected_row is None:
             return
-        selectedLivestockID = get_cell_text(self.productTable, selected_row, 0)
-        selectedProductID = get_cell_text(self.productTable, selected_row, 1)
+        # The IDs are in the hidden columns (the table shows the names)
+        selectedLivestockID = get_cell_text(self.productTable, selected_row, 2)
+        selectedProductID = get_cell_text(self.productTable, selected_row, 3)
 
         # The new values come from the form
-        LivestockID = self.livestock.currentText()
+        LivestockID = self.livestock.currentData() or ""   # the drop-down shows the name, keeps the ID
         ProductID = self.productid.text().strip()
         ProductName = self.productname.text().strip()
 
@@ -452,13 +479,16 @@ class LivestockWindow(QtWidgets.QMainWindow):
         selected_row = check_row_selected(self, self.productTable, "livestock product")
         if selected_row is None:
             return
-        LivestockID = get_cell_text(self.productTable, selected_row, 0)
-        ProductID = get_cell_text(self.productTable, selected_row, 1)
+        # Columns: 0 Livestock name, 1 Product name, 2 Livestock ID (hidden), 3 Product ID (hidden)
+        LivestockName = get_cell_text(self.productTable, selected_row, 0)
+        ProductName = get_cell_text(self.productTable, selected_row, 1)
+        LivestockID = get_cell_text(self.productTable, selected_row, 2)
+        ProductID = get_cell_text(self.productTable, selected_row, 3)
 
         # Ask first, because a deleted product cannot be brought back
         answer = QtWidgets.QMessageBox.question(
             self, "Delete Livestock Product",
-            f"Delete product {ProductID.strip()} of livestock {LivestockID.strip()}?\n\n"
+            f"Delete {ProductName.strip()} ({LivestockName.strip()})?\n\n"
             "This cannot be undone.")
         if answer != QtWidgets.QMessageBox.StandardButton.Yes:
             return
@@ -513,14 +543,21 @@ class LivestockWindow(QtWidgets.QMainWindow):
 
     # ------------------------------------------------------------------
     # Livestock product production (Managers only)
+    #
+    # Every production changes the inventory in the same transaction:
+    #   - adding a production adds the product (e.g. milk) to the inventory
+    #   - updating it takes the old amount out and adds the new amount
+    #   - deleting it takes the amount back out of the inventory
     # ------------------------------------------------------------------
 
     def populate_livestock_production(self):
         try:
-            # Only production of livestock products (milk, wool, eggs ...) is shown here
-            rows = fetch_all("""SELECT FarmProductionID, ProductionDate, ProductID, Quantity, Unit
-                                FROM FarmProduction
-                                WHERE ProductID IN (SELECT LivestockProductID FROM LivestockProducts)""")
+            # Only production of livestock products (milk, wool, eggs ...) is shown here.
+            # Same column order as the table headings; the product ID goes in the hidden last column.
+            rows = fetch_all("""SELECT FP.FarmProductionID, P.ProductName, FP.Quantity, FP.Unit,
+                                       FP.ProductionDate, FP.ProductID
+                                FROM FarmProduction FP JOIN Products P ON P.ProductID = FP.ProductID
+                                WHERE FP.ProductID IN (SELECT LivestockProductID FROM LivestockProducts)""")
         except pyodbc.Error as error:
             show_database_error(self, error, "load the livestock production")
             return
@@ -535,24 +572,26 @@ class LivestockWindow(QtWidgets.QMainWindow):
         selected_row = get_selected_row(self.productionTable)
         if selected_row is None:
             return
-        # Columns: 0 Production ID, 1 Date, 2 Product ID, 3 Quantity, 4 Unit
+        # Columns: 0 Production ID, 1 Product Name, 2 Quantity, 3 Unit, 4 Date produced, 5 Product ID (hidden)
         self.orderID_2.setText(get_cell_text(self.productionTable, selected_row, 0).strip())
-        date = QDate.fromString(get_cell_text(self.productionTable, selected_row, 1)[:10], DATE_FORMAT)
+        index = self.product_2.findData(get_cell_text(self.productionTable, selected_row, 5).strip())
+        if index >= 0:
+            self.product_2.setCurrentIndex(index)
+        self.quantity_3.setText(get_cell_text(self.productionTable, selected_row, 2))
+        self.unit_2.setCurrentText(get_cell_text(self.productionTable, selected_row, 3))
+        date = QDate.fromString(get_cell_text(self.productionTable, selected_row, 4)[:10], DATE_FORMAT)
         if date.isValid():
             self.orderDate_2.setDate(date)
-        self.product_2.setCurrentText(get_cell_text(self.productionTable, selected_row, 2).strip())
-        self.quantity_3.setText(get_cell_text(self.productionTable, selected_row, 3))
-        self.unit_2.setCurrentText(get_cell_text(self.productionTable, selected_row, 4))
 
     def _read_production_form(self):
         """Returns (id, date, product, quantity, unit), or None if the form is not valid."""
         orderID = self.orderID_2.text().strip()
         orderDate = self.orderDate_2.date().toString(DATE_FORMAT)
-        productID = self.product_2.currentText()
+        productID = self.product_2.currentData() or ""   # the drop-down shows the name, keeps the ID
         quantityText = self.quantity_3.text().strip()
         unit = self.unit_2.currentText()
 
-        if not check_required_fields(self, {"Production ID": orderID, "Product ID": productID,
+        if not check_required_fields(self, {"Production ID": orderID, "Product": productID,
                                             "Quantity": quantityText, "Unit": unit}):
             return None
         # Quantity is stored as a whole number in the database
@@ -577,15 +616,25 @@ class LivestockWindow(QtWidgets.QMainWindow):
                            (FarmProductionID, ProductID, ProductionDate, Quantity, Unit, Manager)
                        VALUES (?, ?, ?, ?, ?, ?)"""
         try:
+            # The production record and the inventory change are saved together, or neither is saved
             with transaction() as cursor:
-                # A new ID is made here, inside the transaction (the ID box only shows a preview)
-                orderID = next_id(cursor, *PRODUCTION_ID)
-                cursor.execute(sql_query, (orderID, productID, orderDate, quantity, unit, current_user["UserID"]))
+                # The product is added to the inventory
+                problems = apply_stock_changes(cursor, [(productID, quantity, unit)])
+                if not problems:
+                    # A new ID is made here, inside the transaction (the ID box only shows a preview)
+                    orderID = next_id(cursor, *PRODUCTION_ID)
+                    cursor.execute(sql_query, (orderID, productID, orderDate, quantity, unit, current_user["UserID"]))
         except pyodbc.Error as error:
             show_database_error(self, error, "add the livestock production")
             return  # keep the form filled in so the user can fix it
 
-        # Only reached when the database insert succeeded
+        if problems:
+            # e.g. the inventory keeps milk in ml, but the production was entered in litres
+            QtWidgets.QMessageBox.warning(
+                self, "Inventory Not Updated", "The production was not saved:\n\n" + "\n".join(problems))
+            return
+
+        # Only reached when the production and the inventory were saved
         self.populate_livestock_production()
         QtWidgets.QMessageBox.information(
             self, "Production Added", f"Production ID: {orderID} has been inserted successfully.")
@@ -617,20 +666,35 @@ class LivestockWindow(QtWidgets.QMainWindow):
                        SET ProductionDate = ?, ProductID = ?, Quantity = ?, Unit = ?
                        WHERE FarmProductionID = ?"""
         try:
+            # The production record and the inventory change are saved together, or neither is saved
             with transaction() as cursor:
-                cursor.execute(sql_query, (orderDate, productID, quantity, unit, selectedID))
-                rows_updated = cursor.rowcount  # 0 means the record no longer exists
+                # The record as it is now (None means it no longer exists).
+                # UPDLOCK keeps it locked until the transaction ends.
+                old = cursor.execute("""SELECT ProductID, Quantity, Unit FROM FarmProduction WITH (UPDLOCK)
+                                        WHERE FarmProductionID = ?""", (selectedID,)).fetchone()
+                problems = []
+                if old is not None:
+                    # Take the old amount back out of the inventory and add the new amount
+                    problems = apply_stock_changes(cursor, [(old[0].strip(), -old[1], old[2].strip()),
+                                                            (productID, quantity, unit)])
+                    if not problems:
+                        cursor.execute(sql_query, (orderDate, productID, quantity, unit, selectedID))
         except pyodbc.Error as error:
             show_database_error(self, error, f"update production {orderID}")
             return
 
-        if rows_updated == 0:
+        if old is None:
             QtWidgets.QMessageBox.warning(
                 self, "Production Not Found",
                 f"Production ID: {orderID} was not found in the database. It may have been deleted.")
             return
+        if problems:
+            # e.g. some of the old amount has already been used, so it cannot be taken back out
+            QtWidgets.QMessageBox.warning(
+                self, "Inventory Not Updated", "The production was not updated:\n\n" + "\n".join(problems))
+            return
 
-        # Only reached when the database update succeeded
+        # Only reached when the production and the inventory were saved
         self.populate_livestock_production()
         QtWidgets.QMessageBox.information(
             self, "Production Updated", f"Production ID: {orderID} has been updated successfully.")
@@ -646,13 +710,36 @@ class LivestockWindow(QtWidgets.QMainWindow):
         orderID = get_cell_text(self.productionTable, selected_row, 0).strip()
 
         try:
+            # The delete and the inventory change are saved together, or neither is saved
             with transaction() as cursor:
-                cursor.execute("DELETE FROM FarmProduction WHERE FarmProductionID = ?", (orderID,))
+                # The record as it is now (None means it no longer exists).
+                # UPDLOCK keeps it locked until the transaction ends.
+                old = cursor.execute("""SELECT ProductID, Quantity, Unit FROM FarmProduction WITH (UPDLOCK)
+                                        WHERE FarmProductionID = ?""", (orderID,)).fetchone()
+                problems = []
+                if old is not None:
+                    # Take the produced amount back out of the inventory
+                    problems = apply_stock_changes(cursor, [(old[0].strip(), -old[1], old[2].strip())])
+                    if not problems:
+                        cursor.execute("DELETE FROM FarmProduction WHERE FarmProductionID = ?", (orderID,))
         except pyodbc.Error as error:
             show_database_error(self, error, f"delete production {orderID}")
             return
 
-        # Only reached when the database delete succeeded
+        if old is None:
+            QtWidgets.QMessageBox.warning(
+                self, "Production Not Found",
+                f"Production ID: {orderID} was not found in the database. It may have been deleted.")
+            self.populate_livestock_production()   # reload so the old row disappears from the table
+            return
+        if problems:
+            # e.g. the milk has already been used to make cheese, so it cannot be taken back out
+            QtWidgets.QMessageBox.warning(
+                self, "Cannot Delete Production",
+                "The production was not deleted, because the inventory cannot be undone:\n\n" + "\n".join(problems))
+            return
+
+        # Only reached when the delete and the inventory change were saved
         self.productionTable.removeRow(selected_row)
         QtWidgets.QMessageBox.information(
             self, "Production Deleted", f"Production ID: {orderID} has been deleted successfully.")

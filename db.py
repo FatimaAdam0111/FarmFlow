@@ -214,3 +214,68 @@ def preview_id(table, id_column, prefix):
             return next_id(cursor, table, id_column, prefix)
     except pyodbc.Error:
         return ""
+
+
+# ----------------------------------------------------------------------
+# Inventory
+#
+# Recording production changes the inventory in the same transaction:
+#   - a crop harvest or livestock production adds the product
+#   - workstation production takes the ingredients out and adds the finished product
+# Updating or deleting a production record undoes its old inventory change.
+# ----------------------------------------------------------------------
+
+def apply_stock_changes(cursor, changes):
+    """
+    Changes the inventory, inside the caller's transaction.
+
+    `changes` is a list of (productID, amount, unit). A positive amount is
+    added to the inventory, a negative amount is taken out of it.
+
+    Every product is checked first, and the inventory is only changed if
+    all checks pass, so the stock can never go below 0.
+    Returns a list of problems (an empty list means the inventory was changed).
+    """
+    # Add up the changes for each product and unit
+    # (an update undoes the old production and adds the new one, so a product can appear twice)
+    totals = {}
+    for productID, amount, unit in changes:
+        totals[(productID, unit)] = totals.get((productID, unit), 0) + amount
+
+    # 1. Check: the same unit as the inventory, and enough stock for what is taken out
+    problems = []
+    in_stock = {}   # productID -> quantity in the inventory (None = not in the inventory yet)
+    for (productID, unit), amount in totals.items():
+        if amount == 0:
+            continue   # nothing changes for this product
+        # The product's name (for the messages) and its stock.
+        # UPDLOCK, HOLDLOCK keep the inventory row locked until the transaction ends,
+        # so two users can never use the same stock at the same moment.
+        row = cursor.execute("""SELECT P.ProductName, I.Quantity, I.Unit
+                                FROM Products P
+                                LEFT JOIN Inventory I WITH (UPDLOCK, HOLDLOCK) ON I.ProductID = P.ProductID
+                                WHERE P.ProductID = ?""", (productID,)).fetchone()
+        name = productID if row is None else row[0].strip()
+        stock = None if row is None else row[1]
+        in_stock[productID] = stock
+        if stock is not None and row[2].strip() != unit:
+            problems.append(f"{name}: the inventory is in {row[2].strip()}, but this production uses {unit}.")
+        elif amount < 0 and (stock or 0) + amount < 0:
+            problems.append(f"{name}: {-amount} {unit} must be taken out, "
+                            f"but only {stock or 0} {unit} is in the inventory.")
+    if problems:
+        return problems   # nothing has been changed
+
+    # 2. Change the inventory (only reached when every check passed).
+    # LastUpdated is today's date: the day the stock changed.
+    for (productID, unit), amount in totals.items():
+        if amount == 0:
+            continue
+        if in_stock[productID] is None:
+            # First time this product is in the inventory
+            cursor.execute("""INSERT INTO Inventory (ProductID, Quantity, Unit, LastUpdated)
+                              VALUES (?, ?, ?, CAST(GETDATE() AS date))""", (productID, amount, unit))
+        else:
+            cursor.execute("""UPDATE Inventory SET Quantity = Quantity + ?, LastUpdated = CAST(GETDATE() AS date)
+                              WHERE ProductID = ?""", (amount, productID))
+    return []

@@ -15,6 +15,8 @@ class InventoryWindow(QtWidgets.QMainWindow):
         self.BACKBUTTON.clicked.connect(self.go_back)
         # Search bar above the table (filters while typing)
         self.inventorySearch = add_search_bar(self.inventoryTable, "Search inventory...")
+        # The first column shows the product name instead of the product ID
+        self.inventoryTable.setHorizontalHeaderItem(0, QTableWidgetItem("Product Name"))
         self.populate_inventory()
 
         self.productSearch = add_search_bar(self.productTable, "Search products...")
@@ -39,7 +41,9 @@ class InventoryWindow(QtWidgets.QMainWindow):
 
     def populate_inventory(self):
         try:
-            rows = fetch_all("select * from inventory")
+            # The product name comes from the Products table
+            rows = fetch_all("""SELECT P.ProductName, I.Quantity, I.Unit, I.LastUpdated
+                                FROM Inventory I JOIN Products P ON P.ProductID = I.ProductID""")
         except pyodbc.Error as error:
             show_database_error(self, error, "load the inventory")
             return
