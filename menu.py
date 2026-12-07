@@ -25,10 +25,7 @@ class MenuWindow(QtWidgets.QMainWindow):
         # self.INGREDIENTSBUTTON.clicked.connect(self.open_ingredients)
         self.Logoutbutton.clicked.connect(self.open_login)
 
-    def open_plot(self):
-        self.next_window = PlotWindow()
-        self.next_window.show()
-        self.close()
+
 
     def open_crop(self):
         self.next_window = CropWindow()
@@ -45,35 +42,16 @@ class MenuWindow(QtWidgets.QMainWindow):
         self.next_window.show()
         self.close()
 
-    def open_products(self):
-        self.next_window = ProductsWindow()
-        self.next_window.show()
-        self.close()
 
-    def open_cycle(self):
-        self.next_window = CropCycleWindow()
-        self.next_window.show()
-        self.close()
 
-    def open_production(self):
-        self.next_window = ProductionWindow()
-        self.next_window.show()
-        self.close()
+
 
     def open_inventory(self):
         self.next_window = InventoryWindow()
         self.next_window.show()
         self.close()
 
-    def open_recipe(self):
-        self.next_window = RecipeWindow()
-        self.next_window.show()
-        self.close()
 
-    def open_ingredients(self):
-        self.next_window = IngredientsWindow()
-        self.next_window.show()
-        self.close()
 
     def open_login(self):
         # Logging out: forget who was logged in
