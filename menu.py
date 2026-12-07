@@ -3,8 +3,6 @@ from PyQt6 import QtWidgets, uic
 from crop import CropWindow
 from livestock import LivestockWindow
 from workstation import WorkstationWindow
-from products import ProductsWindow
-from production import ProductionWindow
 from inventory import InventoryWindow
 from session import current_user   # the logged-in user (cleared on logout)
 
