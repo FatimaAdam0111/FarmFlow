@@ -5,6 +5,8 @@ import pyodbc
 
 # Shared database connection and error messages (see db.py)
 from db import transaction, fetch_all, show_database_error
+# Automatic IDs (see db.py)
+from db import next_id, preview_id, PRODUCTION_ID
 # Shared search bar, table and validation helpers (see ui_helpers.py)
 from ui_helpers import (add_search_bar, fill_table, add_table_row, get_selected_row, get_cell_text,
                         check_required_fields, check_row_selected, parse_whole_number)
@@ -41,6 +43,11 @@ class ProductionWindow(QtWidgets.QMainWindow):
         # The buttons stay clickable for everyone: each add/update/delete function
         # starts with check_role(), which shows "Access Denied" to the wrong role.
 
+        # IDs are made automatically when a record is added, so they cannot be typed.
+        # The ID box shows the ID the next new record will get.
+        self.orderID.setReadOnly(True)
+        self.orderID.setText(preview_id(*PRODUCTION_ID))
+
     def go_back(self):
         from menu import MenuWindow
         self.next_window = MenuWindow()
@@ -49,7 +56,7 @@ class ProductionWindow(QtWidgets.QMainWindow):
 
     def clear_form(self):
         self.productionTable.clearSelection()
-        self.orderID.clear()
+        self.orderID.setText(preview_id(*PRODUCTION_ID))
         self.orderDate.setDate(QDate.currentDate())
         self.product.setCurrentIndex(0)
         self.quantity.clear()
@@ -131,6 +138,8 @@ class ProductionWindow(QtWidgets.QMainWindow):
                        VALUES (?, ?, ?, ?, ?)"""
         try:
             with transaction() as cursor:
+                # A new ID is made here, inside the transaction (the ID box only shows a preview)
+                orderID = next_id(cursor, *PRODUCTION_ID)
                 cursor.execute(sql_query, (orderID, orderDate, productID, quantity, unit))
         except pyodbc.Error as error:
             show_database_error(self, error, "add the production order")

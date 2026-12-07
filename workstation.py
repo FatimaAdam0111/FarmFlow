@@ -5,6 +5,8 @@ import pyodbc
 
 # Shared database connection and error messages (see db.py)
 from db import transaction, fetch_all, fetch_one, show_database_error
+# Automatic IDs (see db.py)
+from db import next_id, preview_id, WORKSTATION_ID, RECIPE_ID, PRODUCTION_ID
 # Shared search bar, table and validation helpers (see ui_helpers.py)
 from ui_helpers import (add_search_bar, fill_table, add_table_row, get_selected_row, get_cell_text,
                         check_required_fields, check_row_selected, parse_whole_number)
@@ -101,6 +103,14 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         # The buttons stay clickable for everyone: each add/update/delete function
         # starts with check_role(), which shows "Access Denied" to the wrong role.
 
+        # IDs are made automatically when a record is added, so they cannot be typed.
+        # Each ID box shows the ID the next new record will get.
+        for idBox in (self.workstationID, self.recipeID, self.orderID_2):
+            idBox.setReadOnly(True)
+        self.workstationID.setText(preview_id(*WORKSTATION_ID))
+        self.recipeID.setText(preview_id(*RECIPE_ID))
+        self.orderID_2.setText(preview_id(*PRODUCTION_ID))
+
     def go_back(self):
         from menu import MenuWindow
         self.next_window = MenuWindow()
@@ -109,7 +119,7 @@ class WorkstationWindow(QtWidgets.QMainWindow):
 
     def clear_form(self):
         self.workstationTable.clearSelection()
-        self.workstationID.clear()
+        self.workstationID.setText(preview_id(*WORKSTATION_ID))
         self.workstationName.clear()
         self.description.clear()   # this box holds the "Assigned To" user ID
         self.populate_recipes()    # no workstation selected -> show all recipes again
@@ -161,6 +171,8 @@ class WorkstationWindow(QtWidgets.QMainWindow):
                        VALUES (?, ?, ?)"""
         try:
             with transaction() as cursor:
+                # A new ID is made here, inside the transaction (the ID box only shows a preview)
+                workstationID = next_id(cursor, *WORKSTATION_ID)
                 cursor.execute(sql_query, (workstationID, workstationName, assignedTo))
         except pyodbc.Error as error:
             show_database_error(self, error, "add the workstation")
@@ -239,7 +251,7 @@ class WorkstationWindow(QtWidgets.QMainWindow):
 
     def clear_rform(self):
         self.recipeTable.clearSelection()
-        self.recipeID.clear()
+        self.recipeID.setText(preview_id(*RECIPE_ID))
         self.outputProduct.setCurrentIndex(0)
         self.outputQty.clear()
         self.recipeUnit.clear()
@@ -265,7 +277,8 @@ class WorkstationWindow(QtWidgets.QMainWindow):
     def populate_recipes(self):
         try:
             # Only the recipes of the selected workstation (all recipes when none is selected)
-            workstationID = self.workstationID.text().strip()
+            selected_row = get_selected_row(self.workstationTable)
+            workstationID = "" if selected_row is None else get_cell_text(self.workstationTable, selected_row, 0).strip()
             rows = fetch_all("""SELECT R.RecipeID, P.ProductName, R.OutputProductQuantity, R.Unit
                                 FROM Recipe R JOIN Products P ON P.ProductID = R.OutputProductID
                                 WHERE R.WorkstationID = ? OR ? = ''""", (workstationID, workstationID))
@@ -314,7 +327,8 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         recipeID, productID, quantity, unit = values
 
         # The recipe belongs to the workstation selected in the Workstations table
-        workstationID = self.workstationID.text().strip()
+        selected_row = get_selected_row(self.workstationTable)
+        workstationID = "" if selected_row is None else get_cell_text(self.workstationTable, selected_row, 0).strip()
         if workstationID == "":
             QtWidgets.QMessageBox.warning(
                 self, "No Workstation Selected",
@@ -326,6 +340,8 @@ class WorkstationWindow(QtWidgets.QMainWindow):
                        VALUES (?, ?, ?, ?, ?)"""
         try:
             with transaction() as cursor:
+                # A new ID is made here, inside the transaction (the ID box only shows a preview)
+                recipeID = next_id(cursor, *RECIPE_ID)
                 cursor.execute(sql_query, (recipeID, workstationID, productID, quantity, unit))
         except pyodbc.Error as error:
             show_database_error(self, error, "add the recipe")
@@ -440,7 +456,8 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         try:
             # Only the ingredients of the recipe selected in the Recipes table.
             # It is remembered, so add/update/delete always use the recipe the table is showing.
-            self.shownRecipeID = self.recipeID.text().strip()
+            selected_row = get_selected_row(self.recipeTable)
+            self.shownRecipeID = "" if selected_row is None else get_cell_text(self.recipeTable, selected_row, 0).strip()
             rows = fetch_all("""SELECT IngredientProductID, Quantity, Unit
                                 FROM RecipeIngredient WHERE RecipeID = ?""", (self.shownRecipeID,))
         except pyodbc.Error as error:
@@ -758,6 +775,8 @@ class WorkstationWindow(QtWidgets.QMainWindow):
                 with transaction() as cursor:
                     problems = self.apply_stock_changes(cursor, changes, orderDate)
                     if not problems:
+                        # A new ID is made here, inside the transaction (the ID box only shows a preview)
+                        orderID = next_id(cursor, *PRODUCTION_ID)
                         # Saved under the logged-in Manager
                         cursor.execute("""INSERT INTO FarmProduction
                                               (FarmProductionID, ProductID, ProductionDate, Quantity, Unit, RecipeID, Manager)
@@ -895,7 +914,7 @@ class WorkstationWindow(QtWidgets.QMainWindow):
 
     def clear_production_form(self):
         self.productionTable.clearSelection()
-        self.orderID_2.clear()
+        self.orderID_2.setText(preview_id(*PRODUCTION_ID))
         self.orderDate_2.setDate(QDate.currentDate())
         self.product_2.setCurrentIndex(0)
         self.quantity_3.clear()

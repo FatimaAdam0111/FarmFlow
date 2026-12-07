@@ -164,3 +164,53 @@ def show_database_error(parent, error, action):
         QtWidgets.QMessageBox.critical(parent, "Database Connection Error", message)
     else:
         QtWidgets.QMessageBox.warning(parent, "Database Error", message)
+
+
+# ----------------------------------------------------------------------
+# Automatic IDs
+#
+# Every FarmFlow ID is a fixed prefix followed by 3 digits (see Projectdatabase.sql),
+# e.g. P001, PROD001, CC001. For each table FarmFlow makes the IDs for:
+# (table, ID column, prefix)
+# ----------------------------------------------------------------------
+PLOT_ID = ("Plots", "PlotID", "P")                      # P001
+PRODUCT_ID = ("Products", "ProductID", "PROD")          # PROD001 (crops and livestock products)
+CROP_CYCLE_ID = ("CropCycle", "CropcycleID", "CC")      # CC001
+LIVESTOCK_ID = ("Livestock", "LivestockID", "L")        # L001
+WORKSTATION_ID = ("Workstations", "WorkstationID", "W") # W001
+RECIPE_ID = ("Recipe", "RecipeID", "R")                 # R001
+PRODUCTION_ID = ("FarmProduction", "FarmProductionID", "FP")  # FP001
+
+
+def next_id(cursor, table, id_column, prefix):
+    """
+    Returns the next free ID for a table, e.g. 'P010' when the highest plot ID is P009.
+
+    It uses the highest number already used (not the number of rows), so deleting
+    a record never makes a duplicate ID. An empty table starts at 001.
+
+    Call it inside the same transaction as the INSERT. UPDLOCK, HOLDLOCK keep the
+    table locked until that transaction ends, so two users adding at the same
+    moment wait for each other and never get the same ID.
+    """
+    # The table and column names come from the constants above, never from the user.
+    # Only IDs in the normal format count (the prefix followed by 3 digits).
+    sql_query = f"""SELECT ISNULL(MAX(CAST(SUBSTRING({id_column}, {len(prefix) + 1}, 3) AS int)), 0) + 1
+                    FROM {table} WITH (UPDLOCK, HOLDLOCK)
+                    WHERE {id_column} LIKE '{prefix}[0-9][0-9][0-9]'"""
+    cursor.execute(sql_query)
+    number = cursor.fetchone()[0]
+    return f"{prefix}{number:03d}"   # e.g. 10 -> 'P010'
+
+
+def preview_id(table, id_column, prefix):
+    """
+    The ID the next new record will get, to show in the form before it is added.
+    The real ID is made again by next_id() when the record is saved.
+    Returns "" if the database cannot be reached.
+    """
+    try:
+        with transaction() as cursor:
+            return next_id(cursor, table, id_column, prefix)
+    except pyodbc.Error:
+        return ""

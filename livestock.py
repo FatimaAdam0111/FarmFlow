@@ -5,6 +5,8 @@ import pyodbc
 
 # Shared database connection and error messages (see db.py)
 from db import transaction, fetch_all, fetch_one, show_database_error
+# Automatic IDs (see db.py)
+from db import next_id, preview_id, LIVESTOCK_ID, PRODUCT_ID, PRODUCTION_ID
 # Shared search bar, table and validation helpers (see ui_helpers.py)
 from ui_helpers import (add_search_bar, fill_table, add_table_row, get_selected_row, get_cell_text,
                         check_required_fields, check_row_selected, parse_whole_number)
@@ -68,6 +70,14 @@ class LivestockWindow(QtWidgets.QMainWindow):
         # only Managers change livestock production. Everyone can view and search.
         # The buttons stay clickable for everyone: each add/update/delete function
         # starts with check_role(), which shows "Access Denied" to the wrong role.
+
+        # IDs are made automatically when a record is added, so they cannot be typed.
+        # Each ID box shows the ID the next new record will get.
+        for idBox in (self.livestockID, self.productid, self.orderID_2):
+            idBox.setReadOnly(True)
+        self.livestockID.setText(preview_id(*LIVESTOCK_ID))
+        self.productid.setText(preview_id(*PRODUCT_ID))
+        self.orderID_2.setText(preview_id(*PRODUCTION_ID))
 
     def go_back(self):
         from menu import MenuWindow
@@ -177,6 +187,8 @@ class LivestockWindow(QtWidgets.QMainWindow):
 
         try:
             with transaction() as cursor:
+                # A new ID is made here, inside the transaction (the ID box only shows a preview)
+                LivestockID = next_id(cursor, *LIVESTOCK_ID)
                 cursor.execute(sql_query, (LivestockID, LivestockName, Quantity))
         except pyodbc.Error as error:
             show_database_error(self, error, "add the livestock")
@@ -189,7 +201,7 @@ class LivestockWindow(QtWidgets.QMainWindow):
             self, "Livestock Added",
             f"Livestock ID: {LivestockID} has been inserted successfully.")
 
-        self.livestockID.clear()
+        self.livestockID.setText(preview_id(*LIVESTOCK_ID))
         self.name.clear()
         self.quantity.clear()
 
@@ -250,7 +262,7 @@ class LivestockWindow(QtWidgets.QMainWindow):
             f"Livestock ID: {LivestockID} has been updated successfully.")
 
         self.livestockTable.clearSelection()
-        self.livestockID.clear()
+        self.livestockID.setText(preview_id(*LIVESTOCK_ID))
         self.name.clear()
         self.quantity.clear()
 
@@ -269,6 +281,9 @@ class LivestockWindow(QtWidgets.QMainWindow):
         try:
             # Both inserts are saved together, or neither is saved
             with transaction() as cursor:
+                # A new ID is made here, inside the transaction (the ID box only shows a preview)
+                ProductID = next_id(cursor, *PRODUCT_ID)
+
                 sql_query = """INSERT INTO Products
                             VALUES (?, ?, ?)
                             """
@@ -290,7 +305,7 @@ class LivestockWindow(QtWidgets.QMainWindow):
             self, "Product Added",
             f"Product ID: {ProductID} has been inserted successfully.")
 
-        self.productid.clear()
+        self.productid.setText(preview_id(*PRODUCT_ID))
         self.productname.clear()
         self.livestock.setCurrentIndex(0)
 
@@ -361,7 +376,7 @@ class LivestockWindow(QtWidgets.QMainWindow):
             self, "Livestock Deleted",
             f"Livestock ID: {livestockID} has been deleted successfully.")
 
-        self.livestockID.clear()
+        self.livestockID.setText(preview_id(*LIVESTOCK_ID))
         self.name.clear()
         self.quantity.clear()
 
@@ -486,13 +501,13 @@ class LivestockWindow(QtWidgets.QMainWindow):
 
     def clear_livestock_form(self):
         self.livestockTable.clearSelection()
-        self.livestockID.clear()
+        self.livestockID.setText(preview_id(*LIVESTOCK_ID))
         self.name.clear()
         self.quantity.clear()
 
     def clear_product_form(self):
         self.productTable.clearSelection()
-        self.productid.clear()
+        self.productid.setText(preview_id(*PRODUCT_ID))
         self.productname.clear()
         self.livestock.setCurrentIndex(0)
 
@@ -563,6 +578,8 @@ class LivestockWindow(QtWidgets.QMainWindow):
                        VALUES (?, ?, ?, ?, ?, ?)"""
         try:
             with transaction() as cursor:
+                # A new ID is made here, inside the transaction (the ID box only shows a preview)
+                orderID = next_id(cursor, *PRODUCTION_ID)
                 cursor.execute(sql_query, (orderID, productID, orderDate, quantity, unit, current_user["UserID"]))
         except pyodbc.Error as error:
             show_database_error(self, error, "add the livestock production")
@@ -643,7 +660,7 @@ class LivestockWindow(QtWidgets.QMainWindow):
 
     def clear_production_form(self):
         self.productionTable.clearSelection()
-        self.orderID_2.clear()
+        self.orderID_2.setText(preview_id(*PRODUCTION_ID))
         self.orderDate_2.setDate(QDate.currentDate())
         self.product_2.setCurrentIndex(0)
         self.quantity_3.clear()

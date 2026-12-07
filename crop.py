@@ -4,6 +4,8 @@ import pyodbc
 from PyQt6.QtWidgets import QScrollArea
 # Shared database connection and error messages (see db.py)
 from db import transaction, fetch_all, fetch_one, show_database_error
+# Automatic IDs (see db.py)
+from db import next_id, preview_id, PRODUCT_ID, PLOT_ID, CROP_CYCLE_ID
 # Shared search bar, table and validation helpers (see ui_helpers.py)
 from ui_helpers import (add_search_bar, fill_table, add_table_row, get_selected_row, get_cell_text,
                         check_required_fields, check_row_selected)
@@ -77,6 +79,14 @@ class CropWindow(QtWidgets.QMainWindow):
         # Crop production is always saved under the logged-in Manager, so it cannot be picked by hand
         self.manager.setEnabled(False)
 
+        # IDs are made automatically when a record is added, so they cannot be typed.
+        # Each ID box shows the ID the next new record will get.
+        for idBox in (self.cropID, self.plotID, self.cycleID):
+            idBox.setReadOnly(True)
+        self.cropID.setText(preview_id(*PRODUCT_ID))
+        self.plotID.setText(preview_id(*PLOT_ID))
+        self.cycleID.setText(preview_id(*CROP_CYCLE_ID))
+
     def go_back(self):
             from menu import MenuWindow
             self.next_window = MenuWindow()
@@ -144,6 +154,9 @@ class CropWindow(QtWidgets.QMainWindow):
         try:
             # Both inserts are saved together, or neither is saved
             with transaction() as cursor:
+                # A new ID is made here, inside the transaction (the ID box only shows a preview)
+                cropID = next_id(cursor, *PRODUCT_ID)
+
                 sql_query = """INSERT INTO Products
                             VALUES (?, ?, ?)
                         """
@@ -162,7 +175,7 @@ class CropWindow(QtWidgets.QMainWindow):
 
         QtWidgets.QMessageBox.information(
             self, "crop Added", f"crop ID: {cropID} has been inserted successfully.")
-        self.cropID.clear()
+        self.cropID.setText(preview_id(*PRODUCT_ID))
         self.cropName.clear()
         self.growthDuration.clear()
         self.category.setCurrentIndex(0)
@@ -231,7 +244,7 @@ class CropWindow(QtWidgets.QMainWindow):
         QtWidgets.QMessageBox.information(
             self, "crop Updated", f"crop ID: {cropID} has been updated successfully.")
         self.cropTable.clearSelection()
-        self.cropID.clear()
+        self.cropID.setText(preview_id(*PRODUCT_ID))
         self.cropName.clear()
         self.growthDuration.clear()
         self.category.setCurrentIndex(0)
@@ -268,14 +281,14 @@ class CropWindow(QtWidgets.QMainWindow):
             self, "crop Deleted",
             f"crop ID: {cropID} has been deleted successfully.")
 
-        self.cropID.clear()
+        self.cropID.setText(preview_id(*PRODUCT_ID))
         self.cropName.clear()
         self.growthDuration.clear()
         self.category.setCurrentIndex(0)
 
     def clear_cform(self):
         self.cropTable.clearSelection()
-        self.cropID.clear()
+        self.cropID.setText(preview_id(*PRODUCT_ID))
         self.cropName.clear()
         self.growthDuration.clear()
         self.category.setCurrentIndex(0)
@@ -328,6 +341,8 @@ class CropWindow(QtWidgets.QMainWindow):
 
         try:
             with transaction() as cursor:
+                # A new ID is made here, inside the transaction (the ID box only shows a preview)
+                PlotID = next_id(cursor, *PLOT_ID)
                 cursor.execute(sql_query, (PlotID, PlotName, PlotStatus))
         except pyodbc.Error as error:
             show_database_error(self, error, "add the plot")
@@ -338,7 +353,7 @@ class CropWindow(QtWidgets.QMainWindow):
 
         QtWidgets.QMessageBox.information(
             self, "Plot Added", f"Plot ID: {PlotID} has been inserted successfully.")
-        self.plotID.clear()
+        self.plotID.setText(preview_id(*PLOT_ID))
         self.plotName.clear()
         self.status.setCurrentIndex(0)
 
@@ -395,7 +410,7 @@ class CropWindow(QtWidgets.QMainWindow):
         QtWidgets.QMessageBox.information(
             self, "Plot Updated", f"Plot ID: {PlotID} has been updated successfully.")
         self.plotTable.clearSelection()
-        self.plotID.clear()
+        self.plotID.setText(preview_id(*PLOT_ID))
         self.plotName.clear()
         self.status.setCurrentIndex(0)
 
@@ -426,13 +441,13 @@ class CropWindow(QtWidgets.QMainWindow):
             self, "Plot Deleted",
             f"Plot ID: {PlotID} has been deleted successfully.")
 
-        self.plotID.clear()
+        self.plotID.setText(preview_id(*PLOT_ID))
         self.plotName.clear()
         self.status.setCurrentIndex(0)
 
     def clear_pform(self):
         self.plotTable.clearSelection()
-        self.plotID.clear()
+        self.plotID.setText(preview_id(*PLOT_ID))
         self.plotName.clear()
         self.status.setCurrentIndex(0)
 
@@ -524,6 +539,8 @@ class CropWindow(QtWidgets.QMainWindow):
                        VALUES (?, ?, ?, ?, ?, ?)"""
         try:
             with transaction() as cursor:
+                # A new ID is made here, inside the transaction (the ID box only shows a preview)
+                cycleID = next_id(cursor, *CROP_CYCLE_ID)
                 cursor.execute(sql_query, (cycleID, cropID, plotID, planted, harvest, manager))
         except pyodbc.Error as error:
             show_database_error(self, error, "add the crop cycle")
@@ -601,7 +618,7 @@ class CropWindow(QtWidgets.QMainWindow):
 
     def clear_ccform(self):
         self.cropCycleTable.clearSelection()
-        self.cycleID.clear()
+        self.cycleID.setText(preview_id(*CROP_CYCLE_ID))
         self.crop.setCurrentIndex(0)
         self.plot.setCurrentIndex(0)
         # A Manager always sees their own name (new crop production is saved under them)
