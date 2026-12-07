@@ -21,9 +21,15 @@ class InventoryWindow(QtWidgets.QMainWindow):
         self.populate_products()
 
         # The Catalog only shows data: no role may change the inventory here,
-        # so the Update and Delete buttons are switched off for everyone
-        self.updateButton.setEnabled(False)
-        self.deleteButton.setEnabled(False)
+        # so the Update and Delete buttons only explain why
+        self.updateButton.clicked.connect(self.show_read_only_message)
+        self.deleteButton.clicked.connect(self.show_read_only_message)
+
+    def show_read_only_message(self):
+        QtWidgets.QMessageBox.warning(
+            self, "Access Denied",
+            "The inventory cannot be changed here.\n\n"
+            "It is updated automatically when a Manager records workstation production.")
 
     def go_back(self):
             from menu import MenuWindow

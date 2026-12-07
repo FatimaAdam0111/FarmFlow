@@ -9,7 +9,7 @@ from ui_helpers import (add_search_bar, fill_table, add_table_row, get_selected_
                         check_required_fields, check_row_selected)
 from PyQt6.QtCore import QDate
 # The logged-in user and role checks (see session.py)
-from session import current_user, has_role, check_role
+from session import current_user, check_role
 
 DATE_FORMAT = "yyyy-MM-dd"
 
@@ -72,11 +72,8 @@ class CropWindow(QtWidgets.QMainWindow):
 
         # Role-based access: only Admins change crops and plots,
         # only Managers change crop production. Everyone can view and search.
-        for button in (self.addButton, self.updateButton, self.deleteButton,
-                       self.addButton1, self.updateButton1, self.deleteButton1):
-            button.setEnabled(has_role("Admin"))
-        for button in (self.addButton2, self.updateButton2, self.deleteButton2):
-            button.setEnabled(has_role("Manager"))
+        # The buttons stay clickable for everyone: each add/update/delete function
+        # starts with check_role(), which shows "Access Denied" to the wrong role.
         # Crop production is always saved under the logged-in Manager, so it cannot be picked by hand
         self.manager.setEnabled(False)
 

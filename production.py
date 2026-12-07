@@ -9,7 +9,7 @@ from db import transaction, fetch_all, show_database_error
 from ui_helpers import (add_search_bar, fill_table, add_table_row, get_selected_row, get_cell_text,
                         check_required_fields, check_row_selected, parse_whole_number)
 # The logged-in user's role checks (see session.py)
-from session import has_role, check_role
+from session import check_role
 
 DATE_FORMAT = "yyyy-MM-dd"
 # Units used in the FarmFlow data (the drop-down in the .ui file does not have all of them)
@@ -38,8 +38,8 @@ class ProductionWindow(QtWidgets.QMainWindow):
         self.clearButton.clicked.connect(self.clear_form)
 
         # Role-based access: only Managers record production. Everyone can view and search.
-        for button in (self.addOrderButton, self.updateButton, self.deleteButton):
-            button.setEnabled(has_role("Manager"))
+        # The buttons stay clickable for everyone: each add/update/delete function
+        # starts with check_role(), which shows "Access Denied" to the wrong role.
 
     def go_back(self):
         from menu import MenuWindow

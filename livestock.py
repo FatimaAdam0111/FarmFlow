@@ -10,7 +10,7 @@ from ui_helpers import (add_search_bar, fill_table, add_table_row, get_selected_
                         check_required_fields, check_row_selected, parse_whole_number)
 from PyQt6.QtCore import QDate
 # The logged-in user's role checks (see session.py)
-from session import current_user, has_role, check_role
+from session import current_user, check_role
 
 DATE_FORMAT = "yyyy-MM-dd"
 
@@ -66,11 +66,8 @@ class LivestockWindow(QtWidgets.QMainWindow):
 
         # Role-based access: only Admins change livestock and livestock products,
         # only Managers change livestock production. Everyone can view and search.
-        for button in (self.addAnimalButton, self.updateButton, self.deleteButton,
-                       self.addAnimalButton_2, self.updateButton_2, self.deleteButton2):
-            button.setEnabled(has_role("Admin"))
-        for button in (self.addOrderButton_2, self.updateButton_4, self.deleteButton_3):
-            button.setEnabled(has_role("Manager"))
+        # The buttons stay clickable for everyone: each add/update/delete function
+        # starts with check_role(), which shows "Access Denied" to the wrong role.
 
     def go_back(self):
         from menu import MenuWindow

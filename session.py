@@ -17,12 +17,13 @@ def has_role(role):
 
 def check_role(parent, role, action):
     """
-    Called at the start of every add/update/delete function, so the rule
-    still holds even if a button is somehow clicked while disabled.
-    Shows e.g. "Only Admins can add crops." and returns False if the user
-    does not have the role.
+    Called at the start of every add/update/delete function.
+    Shows e.g. "Only Admins can add crops. You are logged in as Manager."
+    and returns False if the user does not have the role.
     """
     if has_role(role):
         return True
-    QtWidgets.QMessageBox.warning(parent, "Access Denied", f"Only {role}s can {action}.")
+    QtWidgets.QMessageBox.warning(
+        parent, "Access Denied",
+        f"Only {role}s can {action}.\n\nYou are logged in as {current_user['Role']}.")
     return False
