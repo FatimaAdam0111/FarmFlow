@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>CropCycleManagement</class>
  <widget class="QMainWindow" name="CropCycleManagement">
@@ -50,14 +50,14 @@
       <x>30</x>
       <y>100</y>
       <width>741</width>
-      <height>211</height>
+      <height>251</height>
      </rect>
     </property>
     <property name="styleSheet">
      <string notr="true">background-color: #d5e9c1;</string>
     </property>
     <property name="title">
-     <string/>
+     <string />
     </property>
     <widget class="QWidget" name="layoutWidget">
      <property name="geometry">
@@ -65,11 +65,11 @@
        <x>20</x>
        <y>20</y>
        <width>421</width>
-       <height>171</height>
+       <height>211</height>
       </rect>
      </property>
      <layout class="QFormLayout" name="formLayout">
-      <item row="0" column="0">
+      <item row="1" column="0">
        <widget class="QLabel" name="cropLabel">
         <property name="font">
          <font>
@@ -87,7 +87,7 @@
         </property>
        </widget>
       </item>
-      <item row="0" column="1">
+      <item row="1" column="1">
        <widget class="QComboBox" name="crop">
         <property name="font">
          <font>
@@ -104,7 +104,7 @@ color: #5D5A4A;</string>
         </property>
        </widget>
       </item>
-      <item row="1" column="0">
+      <item row="2" column="0">
        <widget class="QLabel" name="plotLabel">
         <property name="font">
          <font>
@@ -122,7 +122,7 @@ color: #5D5A4A;</string>
         </property>
        </widget>
       </item>
-      <item row="1" column="1">
+      <item row="2" column="1">
        <widget class="QComboBox" name="plot">
         <property name="font">
          <font>
@@ -139,7 +139,7 @@ color: #5D5A4A;</string>
         </property>
        </widget>
       </item>
-      <item row="2" column="0">
+      <item row="3" column="0">
        <widget class="QLabel" name="managerLabel">
         <property name="font">
          <font>
@@ -157,7 +157,7 @@ color: #5D5A4A;</string>
         </property>
        </widget>
       </item>
-      <item row="2" column="1">
+      <item row="3" column="1">
        <widget class="QComboBox" name="manager">
         <property name="font">
          <font>
@@ -174,7 +174,7 @@ color: #5D5A4A;</string>
         </property>
        </widget>
       </item>
-      <item row="3" column="0">
+      <item row="4" column="0">
        <widget class="QLabel" name="plantingDateLabel">
         <property name="font">
          <font>
@@ -192,7 +192,7 @@ color: #5D5A4A;</string>
         </property>
        </widget>
       </item>
-      <item row="3" column="1">
+      <item row="4" column="1">
        <widget class="QDateEdit" name="plantingDate">
         <property name="font">
          <font>
@@ -215,7 +215,7 @@ color: #5D5A4A;</string>
         </property>
        </widget>
       </item>
-      <item row="4" column="0">
+      <item row="5" column="0">
        <widget class="QLabel" name="expectedHarvestDateLabel">
         <property name="font">
          <font>
@@ -233,7 +233,7 @@ color: #5D5A4A;</string>
         </property>
        </widget>
       </item>
-      <item row="4" column="1">
+      <item row="5" column="1">
        <widget class="QDateEdit" name="expectedHarvestDate">
         <property name="font">
          <font>
@@ -256,6 +256,41 @@ color: #5D5A4A;</string>
         </property>
        </widget>
       </item>
+      <item row="0" column="0">
+       <widget class="QLabel" name="cycleIDLabel">
+        <property name="font">
+         <font>
+          <family>Poor Richard</family>
+          <pointsize>10</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string>color: #5D5A4A;</string>
+        </property>
+        <property name="text">
+         <string>Cycle ID</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QLineEdit" name="cycleID">
+        <property name="font">
+         <font>
+          <family>Poor Richard</family>
+          <pointsize>10</pointsize>
+          <weight>50</weight>
+          <bold>false</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string>background-color: #b3ce9a;
+border: 1px solid #5D5A4A;
+color: #5D5A4A;</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
     <widget class="QWidget" name="layoutWidget">
@@ -264,7 +299,7 @@ color: #5D5A4A;</string>
        <x>520</x>
        <y>20</y>
        <width>141</width>
-       <height>151</height>
+       <height>190</height>
       </rect>
      </property>
      <layout class="QVBoxLayout" name="verticalLayout">
@@ -325,6 +360,25 @@ color: #5f734c;</string>
         </property>
        </widget>
       </item>
+      <item>
+       <widget class="QPushButton" name="clearButton">
+        <property name="font">
+         <font>
+          <family>Poor Richard</family>
+          <pointsize>10</pointsize>
+          <weight>75</weight>
+          <bold>true</bold>
+         </font>
+        </property>
+        <property name="styleSheet">
+         <string>background-color: #b3ce9a;
+color: #5f734c;</string>
+        </property>
+        <property name="text">
+         <string>Clear</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </widget>
@@ -332,16 +386,16 @@ color: #5f734c;</string>
     <property name="geometry">
      <rect>
       <x>30</x>
-      <y>330</y>
+      <y>360</y>
       <width>1051</width>
-      <height>441</height>
+      <height>411</height>
      </rect>
     </property>
     <property name="styleSheet">
      <string notr="true">background-color: #d5e9c1;</string>
     </property>
     <property name="title">
-     <string/>
+     <string />
     </property>
     <widget class="QLabel" name="existingCropCyclesLabel">
      <property name="geometry">
@@ -438,7 +492,7 @@ background-color: #b3ce9a;
      </rect>
     </property>
     <property name="text">
-     <string/>
+     <string />
     </property>
     <property name="pixmap">
      <pixmap>sticker4.png</pixmap>
@@ -483,7 +537,7 @@ border: 1px solid #5D5A4A;</string>
      </rect>
     </property>
     <property name="text">
-     <string/>
+     <string />
     </property>
     <property name="pixmap">
      <pixmap>sticker4.png</pixmap>
@@ -498,11 +552,11 @@ border: 1px solid #5D5A4A;</string>
       <x>780</x>
       <y>100</y>
       <width>321</width>
-      <height>211</height>
+      <height>251</height>
      </rect>
     </property>
     <property name="text">
-     <string/>
+     <string />
     </property>
     <property name="pixmap">
      <pixmap>16.png</pixmap>
@@ -520,6 +574,6 @@ border: 1px solid #5D5A4A;</string>
    <zorder>label_3</zorder>
   </widget>
  </widget>
- <resources/>
- <connections/>
+ <resources />
+ <connections />
 </ui>

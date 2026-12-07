@@ -361,6 +361,38 @@
      <bool>true</bool>
     </property>
    </widget>
+   <widget class="QPushButton" name="Logoutbutton">
+    <property name="geometry">
+     <rect>
+      <x>630</x>
+      <y>450</y>
+      <width>311</width>
+      <height>51</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">QPushButton {
+    background-color: #557A46;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 8px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+QPushButton:hover {
+    background-color: #3F6035;
+}
+
+QPushButton:pressed {
+    background-color: #304A29;
+}</string>
+    </property>
+    <property name="text">
+     <string>Logout</string>
+    </property>
+   </widget>
   </widget>
   <widget class="QMenuBar" name="menubar">
    <property name="geometry">

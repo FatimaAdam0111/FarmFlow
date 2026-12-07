@@ -296,7 +296,7 @@ QTableWidget {
      <string/>
     </property>
     <property name="pixmap">
-     <pixmap>sticker4.png</pixmap>
+     <pixmap>../../.designer/backup/sticker4.png</pixmap>
     </property>
     <property name="scaledContents">
      <bool>true</bool>
@@ -315,7 +315,7 @@ QTableWidget {
      <string/>
     </property>
     <property name="pixmap">
-     <pixmap>7.png</pixmap>
+     <pixmap>../../.designer/backup/7.png</pixmap>
     </property>
     <property name="scaledContents">
      <bool>true</bool>

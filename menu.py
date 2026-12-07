@@ -12,6 +12,7 @@ from recipe import RecipeWindow
 from ingredients import IngredientsWindow
 
 
+
 class MenuWindow(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
@@ -27,6 +28,7 @@ class MenuWindow(QtWidgets.QMainWindow):
         self.INVENTORYBUTTON.clicked.connect(self.open_inventory)
         self.RECIPEBUTTON.clicked.connect(self.open_recipe)
         self.INGREDIENTSBUTTON.clicked.connect(self.open_ingredients)
+        self.Logoutbutton.clicked.connect(self.open_login)
 
     def open_plot(self):
         self.next_window = PlotWindow()
@@ -77,3 +79,10 @@ class MenuWindow(QtWidgets.QMainWindow):
         self.next_window = IngredientsWindow()
         self.next_window.show()
         self.close()
+
+    def open_login(self):
+        from login import LoginWindow
+        self.next_window = LoginWindow()
+        self.next_window.show()
+        self.close()
+    
