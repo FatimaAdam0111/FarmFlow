@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1582</width>
-    <height>1297</height>
+    <height>1238</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -287,7 +287,7 @@ QTableWidget {
     <property name="geometry">
      <rect>
       <x>50</x>
-      <y>1040</y>
+      <y>990</y>
       <width>1511</width>
       <height>261</height>
      </rect>
@@ -549,99 +549,12 @@ QTableWidget {
      <enum>QFrame::Raised</enum>
     </property>
    </widget>
-   <widget class="QGroupBox" name="existingProductionOrdersGroup">
-    <property name="geometry">
-     <rect>
-      <x>460</x>
-      <y>730</y>
-      <width>1061</width>
-      <height>311</height>
-     </rect>
-    </property>
-    <property name="font">
-     <font>
-      <family>Poor Richard</family>
-      <pointsize>15</pointsize>
-      <weight>75</weight>
-      <bold>true</bold>
-     </font>
-    </property>
-    <property name="styleSheet">
-     <string notr="true">color: #087438; background-color: #d5e9c1;</string>
-    </property>
-    <property name="title">
-     <string>Existing Production Orders</string>
-    </property>
-    <layout class="QVBoxLayout" name="tableLayout">
-     <item>
-      <widget class="QTableWidget" name="productionTable">
-       <property name="styleSheet">
-        <string notr="true">QHeaderView::section {
-background-color: #94b375;
-color: #5D5A4A;
-border: 1px solid #5D5A4A;
-padding: 6px;
-font-weight: bold;
-}
-QTableWidget {
-background-color: #b3ce9a;
-color: #5f734c;
-gridline-color: #B8CDBA;
-alternate-background-color: #EAF2E7;
-}
-
-</string>
-       </property>
-       <property name="alternatingRowColors">
-        <bool>false</bool>
-       </property>
-       <property name="selectionBehavior">
-        <enum>QAbstractItemView::SelectRows</enum>
-       </property>
-       <property name="rowCount">
-        <number>0</number>
-       </property>
-       <property name="columnCount">
-        <number>5</number>
-       </property>
-       <attribute name="horizontalHeaderDefaultSectionSize">
-        <number>115</number>
-       </attribute>
-       <column>
-        <property name="text">
-         <string>Production ID</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Date</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Product ID</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Quantity</string>
-        </property>
-       </column>
-       <column>
-        <property name="text">
-         <string>Unit</string>
-        </property>
-       </column>
-      </widget>
-     </item>
-    </layout>
-   </widget>
    <widget class="QFrame" name="frame_3">
     <property name="geometry">
      <rect>
-      <x>20</x>
-      <y>720</y>
-      <width>1521</width>
+      <x>320</x>
+      <y>680</y>
+      <width>1071</width>
       <height>341</height>
      </rect>
     </property>
@@ -657,8 +570,8 @@ alternate-background-color: #EAF2E7;
     <widget class="QGroupBox" name="productionOrderInformationGroup">
      <property name="geometry">
       <rect>
-       <x>10</x>
-       <y>10</y>
+       <x>20</x>
+       <y>20</y>
        <width>421</width>
        <height>311</height>
       </rect>
@@ -973,6 +886,93 @@ background-color: #d5e9c1;</string>
       </layout>
      </widget>
     </widget>
+    <widget class="QGroupBox" name="existingProductionOrdersGroup">
+     <property name="geometry">
+      <rect>
+       <x>440</x>
+       <y>20</y>
+       <width>621</width>
+       <height>311</height>
+      </rect>
+     </property>
+     <property name="font">
+      <font>
+       <family>Poor Richard</family>
+       <pointsize>15</pointsize>
+       <weight>75</weight>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">color: #087438; background-color: #d5e9c1;</string>
+     </property>
+     <property name="title">
+      <string>Existing Production Orders</string>
+     </property>
+     <layout class="QVBoxLayout" name="tableLayout">
+      <item>
+       <widget class="QTableWidget" name="productionTable">
+        <property name="styleSheet">
+         <string notr="true">QHeaderView::section {
+background-color: #94b375;
+color: #5D5A4A;
+border: 1px solid #5D5A4A;
+padding: 6px;
+font-weight: bold;
+}
+QTableWidget {
+background-color: #b3ce9a;
+color: #5f734c;
+gridline-color: #B8CDBA;
+alternate-background-color: #EAF2E7;
+}
+
+</string>
+        </property>
+        <property name="alternatingRowColors">
+         <bool>false</bool>
+        </property>
+        <property name="selectionBehavior">
+         <enum>QAbstractItemView::SelectRows</enum>
+        </property>
+        <property name="rowCount">
+         <number>0</number>
+        </property>
+        <property name="columnCount">
+         <number>5</number>
+        </property>
+        <attribute name="horizontalHeaderDefaultSectionSize">
+         <number>115</number>
+        </attribute>
+        <column>
+         <property name="text">
+          <string>Production ID</string>
+         </property>
+        </column>
+        <column>
+         <property name="text">
+          <string>Product Name</string>
+         </property>
+        </column>
+        <column>
+         <property name="text">
+          <string>Quantity</string>
+         </property>
+        </column>
+        <column>
+         <property name="text">
+          <string>Unit</string>
+         </property>
+        </column>
+        <column>
+         <property name="text">
+          <string>Date produced</string>
+         </property>
+        </column>
+       </widget>
+      </item>
+     </layout>
+    </widget>
    </widget>
    <zorder>frame_3</zorder>
    <zorder>frame_2</zorder>
@@ -984,7 +984,6 @@ background-color: #d5e9c1;</string>
    <zorder>BACKBUTTON</zorder>
    <zorder>livestockInformationGroup_2</zorder>
    <zorder>existingLivestockGroup_2</zorder>
-   <zorder>existingProductionOrdersGroup</zorder>
   </widget>
  </widget>
  <resources/>

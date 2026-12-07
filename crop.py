@@ -1,4 +1,4 @@
-from PyQt6 import QtWidgets, uic
+from PyQt6 import QtWidgets, uic, QtCore
 from PyQt6.QtWidgets import QApplication, QMainWindow, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QHeaderView
 import pyodbc
 from PyQt6.QtWidgets import QScrollArea
@@ -23,14 +23,18 @@ class CropWindow(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
         uic.loadUi("CropManagement.ui", self)
+
+
         content = self.centralwidget
 
         scroll = QScrollArea()
-        scroll.setWidgetResizable(False)
+        scroll.setWidgetResizable(True)
+        scroll.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+
+        content.setMinimumSize(1570, 1000)
+
         scroll.setWidget(content)
-
-        content.setMinimumSize(1570, 920)
-
         self.setCentralWidget(scroll)
 
         self.BACKBUTTON.clicked.connect(self.go_back)

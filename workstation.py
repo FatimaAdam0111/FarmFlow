@@ -1,4 +1,5 @@
-from PyQt6 import QtWidgets, uic
+from PyQt6 import QtWidgets, uic, QtCore
+from PyQt6.QtWidgets import QScrollArea
 from PyQt6.QtWidgets import QTableWidgetItem, QHeaderView
 import pyodbc
 
@@ -13,6 +14,17 @@ class WorkstationWindow(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
         uic.loadUi("WorkstationManagement.ui", self)
+        content = self.centralwidget
+        
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+
+        content.setMinimumSize(1570, 1000)
+
+        scroll.setWidget(content)
+        self.setCentralWidget(scroll)
 
         self.BACKBUTTON.clicked.connect(self.go_back)
         self.workstationSearch = add_search_bar(self.workstationTable, "Search workstations...")
