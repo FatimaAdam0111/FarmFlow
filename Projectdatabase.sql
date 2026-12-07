@@ -236,6 +236,12 @@ insert into Recipe values
 ('R013', 'W003', 'PROD029', 1000, 'g'),
 ('R014', 'W001', 'PROD030', 1, 'unit');
 
+--Workstation production: which recipe was used and which Manager recorded it.
+--Both are empty (NULL) for crop and livestock production, which do not use a recipe.
+alter table FarmProduction add
+RecipeID char(4) null foreign key references Recipe(RecipeID),
+Manager char(3) null foreign key references Users(UserID);
+
 
 --RecipeIngredient table
 create table RecipeIngredient(

@@ -6,7 +6,7 @@ from workstation import WorkstationWindow
 from products import ProductsWindow
 from production import ProductionWindow
 from inventory import InventoryWindow
-from ingredients import IngredientsWindow
+from session import current_user   # the logged-in user (cleared on logout)
 
 
 
@@ -78,6 +78,11 @@ class MenuWindow(QtWidgets.QMainWindow):
         self.close()
 
     def open_login(self):
+        # Logging out: forget who was logged in
+        current_user["UserID"] = None
+        current_user["Username"] = None
+        current_user["Role"] = None
+
         from login import LoginWindow
         self.next_window = LoginWindow()
         self.next_window.show()

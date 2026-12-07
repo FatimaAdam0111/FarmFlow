@@ -2,6 +2,7 @@ import sys
 from PyQt6 import QtWidgets, uic
 from menu import MenuWindow
 import pyodbc
+from session import current_user   # the logged-in user, shared with every screen
 
 Role = ['Admin', 'Manager', 'General User']
 server =  r'localhost\SQLEXPRESS'
@@ -39,10 +40,15 @@ class LoginWindow(QtWidgets.QMainWindow):
         username= self.usernamelineEdit.text().strip()
         password= self.passwordlineEdit.text()
         role= self.comboBox.currentText()
-        select_query = "SELECT 1 FROM Users WHERE Username = ? AND Password = ? AND Role = ?"
+        select_query = "SELECT UserID, Username, Role FROM Users WHERE Username = ? AND Password = ? AND Role = ?"
         cursor.execute(select_query, (username, password, role))
+        user = cursor.fetchone()
 
-        if cursor.fetchone():
+        if user:
+            # Remember who logged in, so every screen knows their ID, name and role
+            current_user["UserID"] = user[0].strip()
+            current_user["Username"] = user[1]
+            current_user["Role"] = user[2]
             QtWidgets.QMessageBox.information(self, "Login successful", f"Welcome, {username}!")
             self.next_window = MenuWindow()
             self.next_window.show()

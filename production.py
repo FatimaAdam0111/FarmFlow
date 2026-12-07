@@ -8,6 +8,8 @@ from db import transaction, fetch_all, show_database_error
 # Shared search bar, table and validation helpers (see ui_helpers.py)
 from ui_helpers import (add_search_bar, fill_table, add_table_row, get_selected_row, get_cell_text,
                         check_required_fields, check_row_selected, parse_whole_number)
+# The logged-in user's role checks (see session.py)
+from session import has_role, check_role
 
 DATE_FORMAT = "yyyy-MM-dd"
 # Units used in the FarmFlow data (the drop-down in the .ui file does not have all of them)
@@ -35,6 +37,10 @@ class ProductionWindow(QtWidgets.QMainWindow):
         self.deleteButton.clicked.connect(self.deleteproduction)
         self.clearButton.clicked.connect(self.clear_form)
 
+        # Role-based access: only Managers record production. Everyone can view and search.
+        for button in (self.addOrderButton, self.updateButton, self.deleteButton):
+            button.setEnabled(has_role("Manager"))
+
     def go_back(self):
         from menu import MenuWindow
         self.next_window = MenuWindow()
@@ -52,7 +58,10 @@ class ProductionWindow(QtWidgets.QMainWindow):
     def populate_products(self):
         """Fills the Product ID drop-down. Returns False if the database could not be read."""
         try:
-            rows = fetch_all("SELECT ProductID FROM Products ORDER BY ProductID")
+            # Manufactured products can only be made from a recipe on the Workstation screen
+            rows = fetch_all("""SELECT ProductID FROM Products
+                                WHERE ProductCategory <> 'Manufactured Product'
+                                ORDER BY ProductID""")
         except pyodbc.Error as error:
             show_database_error(self, error, "load the products")
             return False
@@ -64,8 +73,9 @@ class ProductionWindow(QtWidgets.QMainWindow):
     def populate_production(self):
         try:
             # Columns are named explicitly so the order always matches the table headers
+            # Production made from a recipe is managed on the Workstation screen (it changes the inventory)
             rows = fetch_all("""SELECT FarmProductionID, ProductionDate, ProductID, Quantity, Unit
-                                FROM FarmProduction""")
+                                FROM FarmProduction WHERE RecipeID IS NULL""")
         except pyodbc.Error as error:
             show_database_error(self, error, "load the production orders")
             return
@@ -109,6 +119,8 @@ class ProductionWindow(QtWidgets.QMainWindow):
         return orderID, orderDate, productID, quantity, unit
 
     def addproduction(self):
+        if not check_role(self, "Manager", "add production records"):
+            return
         values = self._read_form()
         if values is None:
             return
@@ -130,6 +142,8 @@ class ProductionWindow(QtWidgets.QMainWindow):
         self.clear_form()
 
     def updateproduction(self):
+        if not check_role(self, "Manager", "update production records"):
+            return
         selected_row = check_row_selected(self, self.productionTable, "production order")
         if selected_row is None:
             return
@@ -149,7 +163,7 @@ class ProductionWindow(QtWidgets.QMainWindow):
 
         sql_query = """UPDATE FarmProduction
                        SET ProductionDate = ?, ProductID = ?, Quantity = ?, Unit = ?
-                       WHERE FarmProductionID = ?"""
+                       WHERE FarmProductionID = ? AND RecipeID IS NULL"""
         try:
             with transaction() as cursor:
                 cursor.execute(sql_query, (orderDate, productID, quantity, unit, selectedID))
@@ -173,6 +187,8 @@ class ProductionWindow(QtWidgets.QMainWindow):
         self.clear_form()
 
     def deleteproduction(self):
+        if not check_role(self, "Manager", "delete production records"):
+            return
         selected_row = check_row_selected(self, self.productionTable, "production order")
         if selected_row is None:
             return
@@ -180,7 +196,9 @@ class ProductionWindow(QtWidgets.QMainWindow):
 
         try:
             with transaction() as cursor:
-                cursor.execute("DELETE FROM FarmProduction WHERE FarmProductionID = ?", (orderID,))
+                # Never a recipe production (deleting it here would skip the inventory)
+                cursor.execute("DELETE FROM FarmProduction WHERE FarmProductionID = ? AND RecipeID IS NULL",
+                               (orderID,))
         except pyodbc.Error as error:
             show_database_error(self, error, f"delete production order {orderID}")
             return

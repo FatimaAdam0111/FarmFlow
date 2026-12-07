@@ -4,10 +4,17 @@ from PyQt6.QtWidgets import QTableWidgetItem, QHeaderView
 import pyodbc
 
 # Shared database connection and error messages (see db.py)
-from db import transaction, fetch_all, show_database_error
+from db import transaction, fetch_all, fetch_one, show_database_error
 # Shared search bar, table and validation helpers (see ui_helpers.py)
 from ui_helpers import (add_search_bar, fill_table, add_table_row, get_selected_row, get_cell_text,
-                        check_required_fields, check_row_selected)
+                        check_required_fields, check_row_selected, parse_whole_number)
+from PyQt6.QtCore import QDate
+# The logged-in user and role checks (see session.py)
+from session import current_user, has_role, check_role
+
+DATE_FORMAT = "yyyy-MM-dd"
+# Units used in the FarmFlow data
+UNITS = ["g", "kg", "ml", "litre", "unit", "jar", "piece"]
 
 
 def set_combo(combo, text):
@@ -43,13 +50,13 @@ class WorkstationWindow(QtWidgets.QMainWindow):
 
 
         self.recipeID = self.recipeName           # Recipe ID
-        self.workstation = self.workstation        # Workstation ID (drop-down)   
+        self.outputProduct = self.workstation      # Output product (drop-down, labelled "Product Name" in the .ui)
         self.outputQty = self.outputQuantity         # Output Quantity
-        self.unit = self.unit1           # Unit
+        self.recipeUnit = self.unit1     # Unit of the recipe (self.unit is the ingredient Unit drop-down)
 
         self.recipeSearch = add_search_bar(self.recipeTable, "Search recipes...")
         # Only load the table if the drop-downs loaded, so a down database shows one message
-        if self.populate_lists():
+        if self.populate_rlists():
             self.populate_recipes()
         self.recipeTable.itemSelectionChanged.connect(self.get_selected_recipe_data)
         self.addButton.clicked.connect(self.addrecipe)
@@ -58,16 +65,45 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         self.clearButton1.clicked.connect(self.clear_rform)
 
 
+        self.shownRecipeID = ""   # the recipe whose ingredients the table shows (none yet)
         self.ingredientsSearch = add_search_bar(self.ingredientsTable, "Search recipe ingredients...")
         self.unit.addItems(UNITS)
         # Only load the table if the drop-downs loaded, so a down database shows one message
-        if self.populate_lists():
+        if self.populate_ilists():
             self.populate_ingredients()
         self.ingredientsTable.itemSelectionChanged.connect(self.get_selected_ingredient_data)
         self.addButton2.clicked.connect(self.addingredient)
         self.updateButton2.clicked.connect(self.updateingredient)
         self.deleteButton2.clicked.connect(self.deleteingredient)
         self.clearButton2.clicked.connect(self.clear_iform)
+
+        # Workstation production: the Manager picks a product by its recipe
+        self.productionSearch = add_search_bar(self.productionTable, "Search workstation production...")
+        self.orderDate_2.setDate(QDate.currentDate())
+        self.quantity_3.setPlaceholderText("Amount to make, in the recipe's unit")
+        # The unit always comes from the recipe, so it cannot be picked by hand
+        self.unit_2.setEnabled(False)
+        # Two extra columns after the five in the .ui file: which recipe and which Manager
+        self.productionTable.setColumnCount(7)
+        self.productionTable.setHorizontalHeaderItem(5, QTableWidgetItem("Recipe"))
+        self.productionTable.setHorizontalHeaderItem(6, QTableWidgetItem("Manager"))
+        if self.populate_production_recipes():
+            self.populate_production()
+        self.product_2.currentIndexChanged.connect(self.show_recipe_unit)
+        self.productionTable.itemSelectionChanged.connect(self.get_selected_production_data)
+        self.addOrderButton_2.clicked.connect(self.addproduction)
+        self.updateButton_4.clicked.connect(self.updateproduction)
+        self.deleteButton_4.clicked.connect(self.deleteproduction)
+        self.clearButton_4.clicked.connect(self.clear_production_form)
+
+        # Role-based access: only Admins change workstations, recipes and their ingredients,
+        # only Managers record production. Everyone can view and search.
+        for button in (self.addWorkstationButton, self.updateButton, self.deleteButton,
+                       self.addButton, self.updateButton1, self.deleteButton1,
+                       self.addButton2, self.updateButton2, self.deleteButton2):
+            button.setEnabled(has_role("Admin"))
+        for button in (self.addOrderButton_2, self.updateButton_4, self.deleteButton_4):
+            button.setEnabled(has_role("Manager"))
 
     def go_back(self):
         from menu import MenuWindow
@@ -80,6 +116,7 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         self.workstationID.clear()
         self.workstationName.clear()
         self.description.clear()   # this box holds the "Assigned To" user ID
+        self.populate_recipes()    # no workstation selected -> show all recipes again
 
     def populate_workstation(self):
         try:
@@ -102,6 +139,8 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         self.workstationID.setText(get_cell_text(self.workstationTable, selected_row, 0))
         self.workstationName.setText(get_cell_text(self.workstationTable, selected_row, 1))
         self.description.setText(get_cell_text(self.workstationTable, selected_row, 2))
+        # Show the recipes of this workstation
+        self.populate_recipes()
 
     def _read_form(self):
         """Returns (id, name, assigned_to), or None if a required field is empty."""
@@ -115,6 +154,8 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         return workstationID, workstationName, assignedTo
 
     def addworkstation(self):
+        if not check_role(self, "Admin", "add workstations"):
+            return
         values = self._read_form()
         if values is None:
             return
@@ -135,6 +176,8 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         self.clear_form()
 
     def updateworkstation(self):
+        if not check_role(self, "Admin", "update workstations"):
+            return
         selected_row = check_row_selected(self, self.workstationTable, "workstation")
         if selected_row is None:
             return
@@ -177,6 +220,8 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         self.clear_form()
 
     def deleteworkstation(self):
+        if not check_role(self, "Admin", "delete workstations"):
+            return
         selected_row = check_row_selected(self, self.workstationTable, "workstation")
         if selected_row is None:
             return
@@ -199,32 +244,35 @@ class WorkstationWindow(QtWidgets.QMainWindow):
     def clear_rform(self):
         self.recipeTable.clearSelection()
         self.recipeID.clear()
-        self.workstation.setCurrentIndex(0)
+        self.outputProduct.setCurrentIndex(0)
         self.outputQty.clear()
-        self.unit.clear()
+        self.recipeUnit.clear()
+        self.populate_ingredients()   # no recipe selected -> no ingredients shown
 
-    def populate_lists(self):
-        """Fills the Workstation and Output Product drop-downs. Returns False if the database could not be read."""
+    def populate_rlists(self):
+        """Fills the recipe's Product Name drop-down. Returns False if the database could not be read."""
         try:
-            workstations = fetch_all("SELECT WorkstationID FROM Workstations ORDER BY WorkstationID")
             # A recipe makes a manufactured product
-            products = fetch_all("""SELECT ProductID FROM Products
+            products = fetch_all("""SELECT ProductID, ProductName FROM Products
                                     WHERE ProductCategory = 'Manufactured Product'
                                     ORDER BY ProductID""")
         except pyodbc.Error as error:
             show_database_error(self, error, "load the recipe lists")
             return False
 
-        # for combo, rows in ((self.workstation, workstations)):
-        #     combo.clear()
-        #     for row in rows:
-        #         combo.addItem(str(row[0]).strip())
+        # The drop-down shows the product name and keeps the product ID hidden
+        self.outputProduct.clear()
+        for productID, productName in products:
+            self.outputProduct.addItem(productName, productID.strip())
         return True
 
     def populate_recipes(self):
         try:
-            rows = fetch_all("""SELECT RecipeID, WorkstationID, OutputProductID, OutputProductQuantity, Unit
-                                FROM Recipe""")
+            # Only the recipes of the selected workstation (all recipes when none is selected)
+            workstationID = self.workstationID.text().strip()
+            rows = fetch_all("""SELECT R.RecipeID, P.ProductName, R.OutputProductQuantity, R.Unit
+                                FROM Recipe R JOIN Products P ON P.ProductID = R.OutputProductID
+                                WHERE R.WorkstationID = ? OR ? = ''""", (workstationID, workstationID))
         except pyodbc.Error as error:
             show_database_error(self, error, "load the recipes")
             return
@@ -232,7 +280,7 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         fill_table(self.recipeTable, rows)
 
         header = self.recipeTable.horizontalHeader()
-        for column in range(5):
+        for column in range(4):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch)
 
     def get_selected_recipe_data(self):
@@ -240,32 +288,42 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         if selected_row is None:
             return
         self.recipeID.setText(get_cell_text(self.recipeTable, selected_row, 0).strip())
-        set_combo(self.workstation, get_cell_text(self.recipeTable, selected_row, 1))
-        #set_combo(self.outputProduct, get_cell_text(self.recipeTable, selected_row, 2))
-        self.outputQty.setText(get_cell_text(self.recipeTable, selected_row, 3))
-        self.unit.setText(get_cell_text(self.recipeTable, selected_row, 4))
+        # Columns: 0 Recipe ID, 1 Product Name, 2 Quantity, 3 Unit
+        set_combo(self.outputProduct, get_cell_text(self.recipeTable, selected_row, 1))
+        self.outputQty.setText(get_cell_text(self.recipeTable, selected_row, 2))
+        self.recipeUnit.setText(get_cell_text(self.recipeTable, selected_row, 3))
+        # Show the ingredients of this recipe
+        self.populate_ingredients()
 
-    def _read_form(self):
-        """Returns (recipe, workstation, product, quantity, unit), or None if the form is not valid."""
+    def _read_rform(self):
+        """Returns (recipe, product, quantity, unit), or None if the form is not valid."""
         recipeID = self.recipeID.text().strip()
-        workstationID = self.workstation.currentText()
-        #productID = self.outputProduct.currentText()
-        unit = self.unit.text().strip()
+        productID = self.outputProduct.currentData() or ""   # the drop-down shows the name, keeps the ID
+        unit = self.recipeUnit.text().strip()
 
-        if not check_required_fields(self, {"Recipe ID": recipeID, "Workstation ID": workstationID,
-                                            "Output Product ID": productID,
+        if not check_required_fields(self, {"Recipe ID": recipeID, "Product Name": productID,
                                             "Output Quantity": self.outputQty.text(), "Unit": unit}):
             return None
         quantity = parse_whole_number(self, "Output Quantity", self.outputQty.text())
         if quantity is None:
             return None
-        return recipeID, workstationID, productID, quantity, unit
+        return recipeID, productID, quantity, unit
 
     def addrecipe(self):
-        values = self._read_form()
+        if not check_role(self, "Admin", "add recipes"):
+            return
+        values = self._read_rform()
         if values is None:
             return
-        recipeID, workstationID, productID, quantity, unit = values
+        recipeID, productID, quantity, unit = values
+
+        # The recipe belongs to the workstation selected in the Workstations table
+        workstationID = self.workstationID.text().strip()
+        if workstationID == "":
+            QtWidgets.QMessageBox.warning(
+                self, "No Workstation Selected",
+                "Please select the workstation for this recipe in the Workstations table first.")
+            return
 
         sql_query = """INSERT INTO Recipe
                            (RecipeID, WorkstationID, OutputProductID, OutputProductQuantity, Unit)
@@ -277,21 +335,23 @@ class WorkstationWindow(QtWidgets.QMainWindow):
             show_database_error(self, error, "add the recipe")
             return
 
-        add_table_row(self.recipeTable, [recipeID, workstationID, productID, quantity, unit])
+        self.populate_recipes()   # reload so the table shows the product name
         QtWidgets.QMessageBox.information(
             self, "Recipe Added", f"Recipe ID: {recipeID} has been inserted successfully.")
         self.clear_rform()
 
     def updaterecipe(self):
+        if not check_role(self, "Admin", "update recipes"):
+            return
         selected_row = check_row_selected(self, self.recipeTable, "recipe")
         if selected_row is None:
             return
         selectedID = get_cell_text(self.recipeTable, selected_row, 0).strip()
 
-        values = self._read_form()
+        values = self._read_rform()
         if values is None:
             return
-        recipeID, workstationID, productID, quantity, unit = values
+        recipeID, productID, quantity, unit = values
 
         # Recipe ingredients point to the recipe ID, so it cannot be changed here
         if recipeID != selectedID:
@@ -301,12 +361,13 @@ class WorkstationWindow(QtWidgets.QMainWindow):
                 "To use a different ID, add a new recipe instead.")
             return
 
+        # The workstation is not changed: the recipe stays at the workstation it was added to
         sql_query = """UPDATE Recipe
-                       SET WorkstationID = ?, OutputProductID = ?, OutputProductQuantity = ?, Unit = ?
+                       SET OutputProductID = ?, OutputProductQuantity = ?, Unit = ?
                        WHERE RecipeID = ?"""
         try:
             with transaction() as cursor:
-                cursor.execute(sql_query, (workstationID, productID, quantity, unit, selectedID))
+                cursor.execute(sql_query, (productID, quantity, unit, selectedID))
                 rows_updated = cursor.rowcount
         except pyodbc.Error as error:
             show_database_error(self, error, f"update recipe {recipeID}")
@@ -318,13 +379,14 @@ class WorkstationWindow(QtWidgets.QMainWindow):
                 f"Recipe ID: {recipeID} was not found in the database. It may have been deleted.")
             return
 
-        for column, value in enumerate([workstationID, productID, quantity, unit], start=1):
-            self.recipeTable.setItem(selected_row, column, QTableWidgetItem(str(value)))
+        self.populate_recipes()   # reload so the table shows the product name
         QtWidgets.QMessageBox.information(
             self, "Recipe Updated", f"Recipe ID: {recipeID} has been updated successfully.")
         self.clear_rform()
 
     def deleterecipe(self):
+        if not check_role(self, "Admin", "delete recipes"):
+            return
         selected_row = check_row_selected(self, self.recipeTable, "recipe")
         if selected_row is None:
             return
@@ -359,32 +421,32 @@ class WorkstationWindow(QtWidgets.QMainWindow):
             self, "Recipe Deleted", f"Recipe ID: {recipeID} has been deleted successfully.")
         self.clear_rform()
 
-    def clear_form(self):
+    def clear_iform(self):
         self.ingredientsTable.clearSelection()
-        self.recipe.setCurrentIndex(0)
         self.ingredient.setCurrentIndex(0)
         self.quantity.clear()
         self.unit.setCurrentIndex(0)
 
-    def populate_lists(self):
-        """Fills the Recipe and Ingredient drop-downs. Returns False if the database could not be read."""
+    def populate_ilists(self):
+        """Fills the Ingredient drop-down. Returns False if the database could not be read."""
         try:
-            recipes = fetch_all("SELECT RecipeID FROM Recipe ORDER BY RecipeID")
             products = fetch_all("SELECT ProductID FROM Products ORDER BY ProductID")
         except pyodbc.Error as error:
             show_database_error(self, error, "load the recipe ingredient lists")
             return False
 
-        for combo, rows in ((self.recipe, recipes), (self.ingredient, products)):
-            combo.clear()
-            for row in rows:
-                combo.addItem(str(row[0]).strip())
+        self.ingredient.clear()
+        for row in products:
+            self.ingredient.addItem(str(row[0]).strip())
         return True
 
     def populate_ingredients(self):
         try:
-            rows = fetch_all("""SELECT RecipeID, IngredientProductID, Quantity, Unit
-                                FROM RecipeIngredient""")
+            # Only the ingredients of the recipe selected in the Recipes table.
+            # It is remembered, so add/update/delete always use the recipe the table is showing.
+            self.shownRecipeID = self.recipeID.text().strip()
+            rows = fetch_all("""SELECT IngredientProductID, Quantity, Unit
+                                FROM RecipeIngredient WHERE RecipeID = ?""", (self.shownRecipeID,))
         except pyodbc.Error as error:
             show_database_error(self, error, "load the recipe ingredients")
             return
@@ -392,25 +454,29 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         fill_table(self.ingredientsTable, rows)
 
         header = self.ingredientsTable.horizontalHeader()
-        for column in range(4):
+        for column in range(3):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch)
 
     def get_selected_ingredient_data(self):
         selected_row = get_selected_row(self.ingredientsTable)
         if selected_row is None:
             return
-        set_combo(self.recipe, get_cell_text(self.ingredientsTable, selected_row, 0))
-        set_combo(self.ingredient, get_cell_text(self.ingredientsTable, selected_row, 1))
-        self.quantity.setText(get_cell_text(self.ingredientsTable, selected_row, 2))
-        set_combo(self.unit, get_cell_text(self.ingredientsTable, selected_row, 3))
+        # Columns: 0 Ingredient Product, 1 Quantity, 2 Unit
+        set_combo(self.ingredient, get_cell_text(self.ingredientsTable, selected_row, 0))
+        self.quantity.setText(get_cell_text(self.ingredientsTable, selected_row, 1))
+        set_combo(self.unit, get_cell_text(self.ingredientsTable, selected_row, 2))
 
-    def _read_form(self):
+    def _read_iform(self):
         """Returns (recipe, ingredient, quantity, unit), or None if the form is not valid."""
-        recipeID = self.recipe.currentText()
+        recipeID = self.shownRecipeID   # the recipe whose ingredients the table is showing
         ingredientID = self.ingredient.currentText()
         unit = self.unit.currentText()
 
-        if not check_required_fields(self, {"Recipe ID": recipeID, "Ingredient Product ID": ingredientID,
+        if recipeID == "":
+            QtWidgets.QMessageBox.warning(
+                self, "No Recipe Selected", "Please select a recipe in the Recipes table first.")
+            return None
+        if not check_required_fields(self, {"Ingredient Product ID": ingredientID,
                                             "Quantity": self.quantity.text(), "Unit": unit}):
             return None
         quantity = parse_whole_number(self, "Quantity", self.quantity.text())
@@ -419,7 +485,9 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         return recipeID, ingredientID, quantity, unit
 
     def addingredient(self):
-        values = self._read_form()
+        if not check_role(self, "Admin", "add recipe ingredients"):
+            return
+        values = self._read_iform()
         if values is None:
             return
         recipeID, ingredientID, quantity, unit = values
@@ -434,19 +502,21 @@ class WorkstationWindow(QtWidgets.QMainWindow):
             show_database_error(self, error, "add the recipe ingredient")
             return
 
-        add_table_row(self.ingredientsTable, [recipeID, ingredientID, quantity, unit])
+        add_table_row(self.ingredientsTable, [ingredientID, quantity, unit])
         QtWidgets.QMessageBox.information(
             self, "Ingredient Added", f"{ingredientID} has been added to recipe {recipeID}.")
         self.clear_iform()
 
     def updateingredient(self):
+        if not check_role(self, "Admin", "update recipe ingredients"):
+            return
         selected_row = check_row_selected(self, self.ingredientsTable, "recipe ingredient")
         if selected_row is None:
             return
-        selectedRecipe = get_cell_text(self.ingredientsTable, selected_row, 0).strip()
-        selectedIngredient = get_cell_text(self.ingredientsTable, selected_row, 1).strip()
+        selectedRecipe = self.shownRecipeID   # the table only shows this recipe's ingredients
+        selectedIngredient = get_cell_text(self.ingredientsTable, selected_row, 0).strip()
 
-        values = self._read_form()
+        values = self._read_iform()
         if values is None:
             return
         recipeID, ingredientID, quantity, unit = values
@@ -477,18 +547,20 @@ class WorkstationWindow(QtWidgets.QMainWindow):
                 f"{ingredientID} was not found in recipe {recipeID}. It may have been deleted.")
             return
 
-        self.ingredientsTable.setItem(selected_row, 2, QTableWidgetItem(str(quantity)))
-        self.ingredientsTable.setItem(selected_row, 3, QTableWidgetItem(unit))
+        self.ingredientsTable.setItem(selected_row, 1, QTableWidgetItem(str(quantity)))
+        self.ingredientsTable.setItem(selected_row, 2, QTableWidgetItem(unit))
         QtWidgets.QMessageBox.information(
             self, "Ingredient Updated", f"{ingredientID} in recipe {recipeID} has been updated successfully.")
         self.clear_iform()
 
     def deleteingredient(self):
+        if not check_role(self, "Admin", "delete recipe ingredients"):
+            return
         selected_row = check_row_selected(self, self.ingredientsTable, "recipe ingredient")
         if selected_row is None:
             return
-        recipeID = get_cell_text(self.ingredientsTable, selected_row, 0).strip()
-        ingredientID = get_cell_text(self.ingredientsTable, selected_row, 1).strip()
+        recipeID = self.shownRecipeID   # the table only shows this recipe's ingredients
+        ingredientID = get_cell_text(self.ingredientsTable, selected_row, 0).strip()
 
         sql_query = """DELETE FROM RecipeIngredient
                        WHERE RecipeID = ? AND IngredientProductID = ?"""
@@ -503,3 +575,331 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         QtWidgets.QMessageBox.information(
             self, "Ingredient Deleted", f"{ingredientID} has been removed from recipe {recipeID}.")
         self.clear_iform()
+
+
+    # ------------------------------------------------------------------
+    # Workstation production (Managers only)
+    #
+    # A Manager makes a finished product by choosing an existing recipe.
+    # The recipe says which ingredients are used, so the Manager cannot
+    # make any product they like or skip the ingredients.
+    # Every production changes the inventory:
+    #   - the ingredients are taken out of the inventory
+    #   - the finished product is added to the inventory
+    # ------------------------------------------------------------------
+
+    def populate_production_recipes(self):
+        """Fills the Product drop-down with the existing recipes. Returns False if the database could not be read."""
+        try:
+            rows = fetch_all("""SELECT R.RecipeID, P.ProductName, R.WorkstationID, R.Unit
+                                FROM Recipe R JOIN Products P ON P.ProductID = R.OutputProductID
+                                ORDER BY R.RecipeID""")
+        except pyodbc.Error as error:
+            show_database_error(self, error, "load the recipes for production")
+            return False
+
+        self.product_2.clear()
+        self.recipeUnits = {}   # recipe ID -> unit of the product it makes
+        for recipeID, productName, workstationID, unit in rows:
+            recipeID = recipeID.strip()
+            # Shown: "Bread (R004, W001)"   Hidden: the recipe ID
+            self.product_2.addItem(f"{productName} ({recipeID}, {workstationID.strip()})", recipeID)
+            self.recipeUnits[recipeID] = unit.strip()
+        self.show_recipe_unit()
+        return True
+
+    def show_recipe_unit(self):
+        """The production is always in the unit of the recipe, so the Unit box follows the chosen recipe."""
+        recipeID = self.product_2.currentData()
+        if recipeID is None:
+            return
+        unit = self.recipeUnits[recipeID]
+        if self.unit_2.findText(unit) < 0:
+            self.unit_2.addItem(unit)   # e.g. "unit" or "jar" are not in the .ui drop-down
+        self.unit_2.setCurrentText(unit)
+
+    def populate_production(self):
+        try:
+            # Only production made from a recipe (crop and livestock production have no recipe)
+            rows = fetch_all("""SELECT FP.FarmProductionID, P.ProductName, FP.Quantity, FP.Unit,
+                                       FP.ProductionDate, FP.RecipeID, U.Username
+                                FROM FarmProduction FP
+                                JOIN Products P ON P.ProductID = FP.ProductID
+                                LEFT JOIN Users U ON U.UserID = FP.Manager
+                                WHERE FP.RecipeID IS NOT NULL""")
+        except pyodbc.Error as error:
+            show_database_error(self, error, "load the workstation production")
+            return
+
+        fill_table(self.productionTable, rows)
+
+        header = self.productionTable.horizontalHeader()
+        for column in range(7):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch)
+
+    def get_selected_production_data(self):
+        selected_row = get_selected_row(self.productionTable)
+        if selected_row is None:
+            return
+        # Columns: 0 Production ID, 1 Product Name, 2 Quantity, 3 Unit, 4 Date, 5 Recipe, 6 Manager
+        self.orderID_2.setText(get_cell_text(self.productionTable, selected_row, 0).strip())
+        recipeID = get_cell_text(self.productionTable, selected_row, 5).strip()
+        index = self.product_2.findData(recipeID)
+        if index >= 0:
+            self.product_2.setCurrentIndex(index)
+        self.quantity_3.setText(get_cell_text(self.productionTable, selected_row, 2))
+        date = QDate.fromString(get_cell_text(self.productionTable, selected_row, 4)[:10], DATE_FORMAT)
+        if date.isValid():
+            self.orderDate_2.setDate(date)
+
+    def _read_production_form(self):
+        """Returns (id, date, recipe, quantity), or None if the form is not valid."""
+        orderID = self.orderID_2.text().strip()
+        orderDate = self.orderDate_2.date().toString(DATE_FORMAT)
+        recipeID = self.product_2.currentData() or ""   # the recipe of the chosen product
+        quantityText = self.quantity_3.text().strip()
+
+        if not check_required_fields(self, {"Production ID": orderID, "Product": recipeID,
+                                            "Quantity": quantityText}):
+            return None
+        # Quantity is stored as a whole number in the database
+        quantity = parse_whole_number(self, "Quantity", quantityText)
+        if quantity is None:
+            return None
+        if quantity == 0:
+            QtWidgets.QMessageBox.warning(self, "Invalid Input", "Quantity must be greater than 0.")
+            return None
+        return orderID, orderDate, recipeID, quantity
+
+    def recipe_stock_changes(self, recipeID, quantity):
+        """
+        Works out how making `quantity` of a recipe's product changes the inventory.
+
+        Returns (changes, problem):
+          changes = list of (productID, amount, unit). Ingredients have a negative
+                    amount (used up), the finished product a positive one (made).
+          problem = a message if the recipe cannot make this quantity, otherwise None.
+        """
+        recipe = fetch_one("SELECT OutputProductID, OutputProductQuantity, Unit FROM Recipe WHERE RecipeID = ?",
+                           (recipeID,))
+        if recipe is None:
+            return None, f"Recipe {recipeID} does not exist."
+        outputID, batchSize, unit = recipe[0].strip(), recipe[1], recipe[2].strip()
+
+        # One batch of the recipe makes `batchSize` of the product, so only whole batches can be made
+        if quantity % batchSize != 0:
+            return None, (f"Recipe {recipeID} makes {batchSize} {unit} per batch, "
+                          f"so the quantity must be a multiple of {batchSize}.")
+        batches = quantity // batchSize
+
+        ingredients = fetch_all("""SELECT IngredientProductID, Quantity, Unit
+                                   FROM RecipeIngredient WHERE RecipeID = ?""", (recipeID,))
+        if not ingredients:
+            return None, f"Recipe {recipeID} has no ingredients yet, so nothing can be produced with it."
+
+        changes = []
+        for ingredientID, amount, ingredientUnit in ingredients:
+            changes.append((ingredientID.strip(), -amount * batches, ingredientUnit.strip()))   # used up
+        changes.append((outputID, quantity, unit))                                           # made
+        return changes, None
+
+    def apply_stock_changes(self, cursor, changes, date):
+        """
+        Changes the inventory, inside the caller's transaction.
+
+        Every product is checked first, and the inventory is only changed if
+        all checks pass, so the stock can never go below 0.
+        Returns a list of problems (an empty list means the inventory was changed).
+        """
+        # Add up the changes for each product
+        # (an update undoes the old production and does the new one, so a product can appear twice)
+        totals = {}
+        for productID, amount, unit in changes:
+            totals[productID] = (totals.get(productID, (0, unit))[0] + amount, unit)
+
+        # 1. Check: the same unit as the inventory, and enough stock for what is taken out
+        problems = []
+        stock = {}
+        for productID, (amount, unit) in totals.items():
+            row = cursor.execute("SELECT Quantity, Unit FROM Inventory WHERE ProductID = ?", (productID,)).fetchone()
+            stock[productID] = row
+            if amount == 0:
+                continue
+            if row is not None and row[1].strip() != unit:
+                problems.append(f"{productID}: the inventory is in {row[1].strip()}, but the recipe uses {unit}.")
+            elif amount < 0 and (row is None or row[0] + amount < 0):
+                in_stock = 0 if row is None else row[0]
+                problems.append(f"{productID}: {-amount} {unit} needed, only {in_stock} {unit} in the inventory.")
+        if problems:
+            return problems   # nothing has been changed
+
+        # 2. Change the inventory (only reached when every check passed)
+        for productID, (amount, unit) in totals.items():
+            if amount == 0:
+                continue
+            if stock[productID] is None:
+                # First time this product is in the inventory (only happens for a product being made)
+                cursor.execute("INSERT INTO Inventory (ProductID, Quantity, Unit, LastUpdated) VALUES (?, ?, ?, ?)",
+                               (productID, amount, unit, date))
+            else:
+                cursor.execute("UPDATE Inventory SET Quantity = Quantity + ?, LastUpdated = ? WHERE ProductID = ?",
+                               (amount, date, productID))
+        return []
+
+    def addproduction(self):
+        if not check_role(self, "Manager", "add workstation production"):
+            return
+        values = self._read_production_form()
+        if values is None:
+            return
+        orderID, orderDate, recipeID, quantity = values
+
+        try:
+            changes, problem = self.recipe_stock_changes(recipeID, quantity)
+            if problem is None:
+                productID, unit = changes[-1][0], changes[-1][2]   # the finished product
+                # Inventory and production record are saved together, or neither is saved
+                with transaction() as cursor:
+                    problems = self.apply_stock_changes(cursor, changes, orderDate)
+                    if not problems:
+                        # Saved under the logged-in Manager
+                        cursor.execute("""INSERT INTO FarmProduction
+                                              (FarmProductionID, ProductID, ProductionDate, Quantity, Unit, RecipeID, Manager)
+                                          VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                                       (orderID, productID, orderDate, quantity, unit, recipeID,
+                                        current_user["UserID"]))
+        except pyodbc.Error as error:
+            show_database_error(self, error, "add the workstation production")
+            return  # keep the form filled in so the user can fix it
+
+        if problem is not None:
+            QtWidgets.QMessageBox.warning(self, "Cannot Produce", problem)
+            return
+        if problems:
+            QtWidgets.QMessageBox.warning(
+                self, "Not Enough Ingredients",
+                "The production was not saved:\n\n" + "\n".join(problems))
+            return
+
+        # Only reached when everything was saved
+        self.populate_production()
+        QtWidgets.QMessageBox.information(
+            self, "Production Added", f"Production ID: {orderID} has been inserted successfully.")
+        self.clear_production_form()
+
+    def updateproduction(self):
+        if not check_role(self, "Manager", "update workstation production"):
+            return
+        # Update the production record the user selected in the table (must be visible)
+        selected_row = check_row_selected(self, self.productionTable, "production record")
+        if selected_row is None:
+            return
+        selectedID = get_cell_text(self.productionTable, selected_row, 0).strip()
+
+        values = self._read_production_form()
+        if values is None:
+            return
+        orderID, orderDate, recipeID, quantity = values
+
+        # The ID identifies the record, so it cannot be changed here
+        if orderID != selectedID:
+            QtWidgets.QMessageBox.warning(
+                self, "Production ID Cannot Be Changed",
+                f"The selected record has ID {selectedID}. The Production ID cannot be changed.\n\n"
+                "To use a different ID, add a new production record instead.")
+            return
+
+        try:
+            old = fetch_one("SELECT RecipeID, Quantity FROM FarmProduction WHERE FarmProductionID = ? AND RecipeID IS NOT NULL",
+                            (selectedID,))
+            if old is None:
+                QtWidgets.QMessageBox.warning(
+                    self, "Production Not Found",
+                    f"Production ID: {orderID} was not found in the database. It may have been deleted.")
+                return
+            # Undo the old production (ingredients back, product out) and do the new one
+            oldChanges, problem = self.recipe_stock_changes(old[0].strip(), old[1])
+            if problem is None:
+                newChanges, problem = self.recipe_stock_changes(recipeID, quantity)
+            if problem is None:
+                undo = [(productID, -amount, unit) for productID, amount, unit in oldChanges]
+                productID, unit = newChanges[-1][0], newChanges[-1][2]   # the finished product
+                with transaction() as cursor:
+                    problems = self.apply_stock_changes(cursor, undo + newChanges, orderDate)
+                    if not problems:
+                        # The Manager is not changed: the record stays with the Manager who added it
+                        cursor.execute("""UPDATE FarmProduction
+                                          SET ProductID = ?, ProductionDate = ?, Quantity = ?, Unit = ?, RecipeID = ?
+                                          WHERE FarmProductionID = ?""",
+                                       (productID, orderDate, quantity, unit, recipeID, selectedID))
+        except pyodbc.Error as error:
+            show_database_error(self, error, f"update production {orderID}")
+            return
+
+        if problem is not None:
+            QtWidgets.QMessageBox.warning(self, "Cannot Produce", problem)
+            return
+        if problems:
+            QtWidgets.QMessageBox.warning(
+                self, "Not Enough Stock",
+                "The production was not updated:\n\n" + "\n".join(problems))
+            return
+
+        # Only reached when everything was saved
+        self.populate_production()
+        QtWidgets.QMessageBox.information(
+            self, "Production Updated", f"Production ID: {orderID} has been updated successfully.")
+        self.clear_production_form()
+
+    def deleteproduction(self):
+        if not check_role(self, "Manager", "delete workstation production"):
+            return
+        # Delete the production record the user selected in the table (must be visible)
+        selected_row = check_row_selected(self, self.productionTable, "production record")
+        if selected_row is None:
+            return
+        orderID = get_cell_text(self.productionTable, selected_row, 0).strip()
+        today = QDate.currentDate().toString(DATE_FORMAT)
+
+        try:
+            old = fetch_one("SELECT RecipeID, Quantity FROM FarmProduction WHERE FarmProductionID = ? AND RecipeID IS NOT NULL",
+                            (orderID,))
+            if old is None:
+                QtWidgets.QMessageBox.warning(
+                    self, "Production Not Found",
+                    f"Production ID: {orderID} was not found in the database. It may have been deleted.")
+                return
+            # Undo the production: the ingredients go back, the finished product is taken out
+            oldChanges, problem = self.recipe_stock_changes(old[0].strip(), old[1])
+            if problem is None:
+                undo = [(productID, -amount, unit) for productID, amount, unit in oldChanges]
+                with transaction() as cursor:
+                    problems = self.apply_stock_changes(cursor, undo, today)
+                    if not problems:
+                        cursor.execute("DELETE FROM FarmProduction WHERE FarmProductionID = ?", (orderID,))
+        except pyodbc.Error as error:
+            show_database_error(self, error, f"delete production {orderID}")
+            return
+
+        if problem is not None:
+            QtWidgets.QMessageBox.warning(self, "Cannot Undo Production", problem)
+            return
+        if problems:
+            # e.g. the finished product has already been used, so it cannot be taken back out
+            QtWidgets.QMessageBox.warning(
+                self, "Cannot Delete Production",
+                "The production was not deleted, because the inventory cannot be undone:\n\n" + "\n".join(problems))
+            return
+
+        # Only reached when everything was saved
+        self.productionTable.removeRow(selected_row)
+        QtWidgets.QMessageBox.information(
+            self, "Production Deleted", f"Production ID: {orderID} has been deleted successfully.")
+        self.clear_production_form()
+
+    def clear_production_form(self):
+        self.productionTable.clearSelection()
+        self.orderID_2.clear()
+        self.orderDate_2.setDate(QDate.currentDate())
+        self.product_2.setCurrentIndex(0)
+        self.quantity_3.clear()

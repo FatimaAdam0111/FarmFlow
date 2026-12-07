@@ -8,6 +8,8 @@ from db import transaction, fetch_all, fetch_one, show_database_error
 from ui_helpers import (add_search_bar, fill_table, add_table_row, get_selected_row, get_cell_text,
                         check_required_fields, check_row_selected)
 from PyQt6.QtCore import QDate
+# The logged-in user and role checks (see session.py)
+from session import current_user, has_role, check_role
 
 DATE_FORMAT = "yyyy-MM-dd"
 
@@ -68,6 +70,16 @@ class CropWindow(QtWidgets.QMainWindow):
         self.deleteButton2.clicked.connect(self.deletecropcycle)
         self.clearButton2.clicked.connect(self.clear_ccform)
 
+        # Role-based access: only Admins change crops and plots,
+        # only Managers change crop production. Everyone can view and search.
+        for button in (self.addButton, self.updateButton, self.deleteButton,
+                       self.addButton1, self.updateButton1, self.deleteButton1):
+            button.setEnabled(has_role("Admin"))
+        for button in (self.addButton2, self.updateButton2, self.deleteButton2):
+            button.setEnabled(has_role("Manager"))
+        # Crop production is always saved under the logged-in Manager, so it cannot be picked by hand
+        self.manager.setEnabled(False)
+
     def go_back(self):
             from menu import MenuWindow
             self.next_window = MenuWindow()
@@ -76,7 +88,9 @@ class CropWindow(QtWidgets.QMainWindow):
 
     def populate_crops(self):
         try:
-            rows = fetch_all("select * from crops")
+            # The crop name is stored in the Products table (shown in the "Name" column)
+            rows = fetch_all("""SELECT C.CropID, P.ProductName, C.CropType, C.GrowthDuration
+                                FROM Crops C JOIN Products P ON P.ProductID = C.CropID""")
         except pyodbc.Error as error:
             show_database_error(self, error, "load the crops")
             return
@@ -88,6 +102,7 @@ class CropWindow(QtWidgets.QMainWindow):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
 
     def get_selected_crop_data(self):
         # Nothing selected (e.g. the row was hidden by the search) -> nothing to show
@@ -95,9 +110,10 @@ class CropWindow(QtWidgets.QMainWindow):
         if selected_row is None:
             return
 
+        # Columns: 0 Crop ID, 1 Name, 2 Crop Type, 3 Growth Duration
         cropID = get_cell_text(self.cropTable, selected_row, 0)
-        cropType = get_cell_text(self.cropTable, selected_row, 1)
-        GrowthDuration = get_cell_text(self.cropTable, selected_row, 2)
+        cropType = get_cell_text(self.cropTable, selected_row, 2)
+        GrowthDuration = get_cell_text(self.cropTable, selected_row, 3)
         self.cropID.setText(cropID)
         self.category.setCurrentText(cropType)
         self.growthDuration.setText(GrowthDuration)
@@ -116,6 +132,8 @@ class CropWindow(QtWidgets.QMainWindow):
             self.cropName.setText(cropName[0])
 
     def addcrop(self):
+        if not check_role(self, "Admin", "add crops"):
+            return
         cropID = self.cropID.text().strip()
         cropName = self.cropName.text().strip()
         category = self.category.currentText()
@@ -143,7 +161,7 @@ class CropWindow(QtWidgets.QMainWindow):
             return  # keep the form filled in so the user can fix it
 
         # Only reached when the database insert succeeded
-        add_table_row(self.cropTable, [cropID, category, GrowthDuration])
+        add_table_row(self.cropTable, [cropID, cropName, category, GrowthDuration])
 
         QtWidgets.QMessageBox.information(
             self, "crop Added", f"crop ID: {cropID} has been inserted successfully.")
@@ -154,6 +172,8 @@ class CropWindow(QtWidgets.QMainWindow):
 
 
     def updatecrop(self):
+        if not check_role(self, "Admin", "update crops"):
+            return
         # Update the crop the user selected in the table (must be visible)
         selected_row = check_row_selected(self, self.cropTable, "crop")
         if selected_row is None:
@@ -207,8 +227,9 @@ class CropWindow(QtWidgets.QMainWindow):
             return
 
         # Only reached when the database update succeeded: show the new values in the table
-        self.cropTable.setItem(selected_row, 1, QTableWidgetItem(category))
-        self.cropTable.setItem(selected_row, 2, QTableWidgetItem(GrowthDuration))
+        self.cropTable.setItem(selected_row, 1, QTableWidgetItem(cropName))
+        self.cropTable.setItem(selected_row, 2, QTableWidgetItem(category))
+        self.cropTable.setItem(selected_row, 3, QTableWidgetItem(GrowthDuration))
 
         QtWidgets.QMessageBox.information(
             self, "crop Updated", f"crop ID: {cropID} has been updated successfully.")
@@ -219,6 +240,8 @@ class CropWindow(QtWidgets.QMainWindow):
         self.category.setCurrentIndex(0)
 
     def deletecrop(self):
+        if not check_role(self, "Admin", "delete crops"):
+            return
         # Delete the crop the user selected in the table (must be visible)
         selected_row = check_row_selected(self, self.cropTable, "crop")
         if selected_row is None:
@@ -292,6 +315,8 @@ class CropWindow(QtWidgets.QMainWindow):
                 [self.status.itemText(i) for i in range(self.status.count())])
 
     def addplot(self):
+        if not check_role(self, "Admin", "add plots"):
+            return
         PlotID = self.plotID.text().strip()
         PlotName = self.plotName.text().strip()
         PlotStatus = self.status.currentText()
@@ -322,6 +347,8 @@ class CropWindow(QtWidgets.QMainWindow):
 
 
     def updateplot(self):
+        if not check_role(self, "Admin", "update plots"):
+            return
         # Update the plot the user selected in the table (must be visible)
         selected_row = check_row_selected(self, self.plotTable, "plot")
         if selected_row is None:
@@ -376,6 +403,8 @@ class CropWindow(QtWidgets.QMainWindow):
         self.status.setCurrentIndex(0)
 
     def deleteplot(self):
+        if not check_role(self, "Admin", "delete plots"):
+            return
         # Delete the plot the user selected in the table (must be visible)
         selected_row = check_row_selected(self, self.plotTable, "plot")
         if selected_row is None:
@@ -413,9 +442,11 @@ class CropWindow(QtWidgets.QMainWindow):
     def populate_lists(self):
         """Fills the Crop, Plot and Manager drop-downs. Returns False if the database could not be read."""
         try:
-            crops = fetch_all("SELECT CropID FROM Crops ORDER BY CropID")
-            plots = fetch_all("SELECT PlotID FROM Plots ORDER BY PlotID")
-            managers = fetch_all("SELECT UserID FROM Users WHERE Role = 'Manager' ORDER BY UserID")
+            # Each query returns (ID, name): the drop-downs show the name and keep the ID hidden
+            crops = fetch_all("""SELECT C.CropID, P.ProductName FROM Crops C
+                                 JOIN Products P ON P.ProductID = C.CropID ORDER BY C.CropID""")
+            plots = fetch_all("SELECT PlotID, PlotName FROM Plots ORDER BY PlotID")
+            managers = fetch_all("SELECT UserID, Username FROM Users WHERE Role = 'Manager' ORDER BY UserID")
         except pyodbc.Error as error:
             show_database_error(self, error, "load the crop cycle lists")
             return False
@@ -423,14 +454,19 @@ class CropWindow(QtWidgets.QMainWindow):
         for combo, rows in ((self.crop, crops), (self.plot, plots), (self.manager, managers)):
             combo.clear()
             for row in rows:
-                combo.addItem(str(row[0]).strip())
+                combo.addItem(str(row[1]).strip(), str(row[0]).strip())   # (shown name, hidden ID)
+
+        # A Manager always sees their own name (new crop production is saved under them)
+        set_combo(self.manager, current_user["Username"] or "")
         return True
 
     def populate_cropcycle(self):
         try:
             # Columns are named explicitly so the order always matches the table headers
-            rows = fetch_all("""SELECT CropcycleID,PlotName, ProductName, Manager, PlantedDate, HarvestDate
-                                FROM CropCycle CC JOIN Products P ON P.ProductID=CC.CropID JOIN Plots Pl on Pl.PlotID=CC.PLotID""")
+            # Show the plot name, crop name and the Manager's name (from Users) instead of IDs
+            rows = fetch_all("""SELECT CropcycleID,PlotName, ProductName, Username, PlantedDate, HarvestDate
+                                FROM CropCycle CC JOIN Products P ON P.ProductID=CC.CropID JOIN Plots Pl on Pl.PlotID=CC.PLotID
+                                JOIN Users U ON U.UserID=CC.Manager""")
         except pyodbc.Error as error:
             show_database_error(self, error, "load the crop cycles")
             return
@@ -445,9 +481,10 @@ class CropWindow(QtWidgets.QMainWindow):
         selected_row = get_selected_row(self.cropCycleTable)
         if selected_row is None:
             return
+        # Columns: 0 Production ID, 1 Plot Name, 2 Crop, 3 Manager, 4 Planted date, 5 Harvest date
         self.cycleID.setText(get_cell_text(self.cropCycleTable, selected_row, 0).strip())
-        set_combo(self.crop, get_cell_text(self.cropCycleTable, selected_row, 1))
-        set_combo(self.plot, get_cell_text(self.cropCycleTable, selected_row, 2))
+        set_combo(self.plot, get_cell_text(self.cropCycleTable, selected_row, 1))
+        set_combo(self.crop, get_cell_text(self.cropCycleTable, selected_row, 2))
         set_combo(self.manager, get_cell_text(self.cropCycleTable, selected_row, 3))
         planted = QDate.fromString(get_cell_text(self.cropCycleTable, selected_row, 4)[:10], DATE_FORMAT)
         harvest = QDate.fromString(get_cell_text(self.cropCycleTable, selected_row, 5)[:10], DATE_FORMAT)
@@ -459,9 +496,11 @@ class CropWindow(QtWidgets.QMainWindow):
     def _read_form(self):
         """Returns (cycle, crop, plot, manager, planted, harvest), or None if the form is not valid."""
         cycleID = self.cycleID.text().strip()
-        cropID = self.crop.currentText()
-        plotID = self.plot.currentText()
-        manager = self.manager.currentText()
+        # The drop-downs show names; the matching ID is stored with each item
+        cropID = self.crop.currentData() or ""
+        plotID = self.plot.currentData() or ""
+        # Always the logged-in Manager (the Manager drop-down cannot be changed by hand)
+        manager = current_user["UserID"] or ""
         planted = self.plantingDate.date()
         harvest = self.expectedHarvestDate.date()
 
@@ -476,6 +515,8 @@ class CropWindow(QtWidgets.QMainWindow):
                 planted.toString(DATE_FORMAT), harvest.toString(DATE_FORMAT))
 
     def addcropcycle(self):
+        if not check_role(self, "Manager", "add crop production"):
+            return
         values = self._read_form()
         if values is None:
             return
@@ -491,12 +532,15 @@ class CropWindow(QtWidgets.QMainWindow):
             show_database_error(self, error, "add the crop cycle")
             return
 
-        add_table_row(self.cropCycleTable, [cycleID, cropID, plotID, manager, planted, harvest])
+        # Reload the table so it shows the plot, crop and Manager names
+        self.populate_cropcycle()
         QtWidgets.QMessageBox.information(
             self, "Crop Cycle Added", f"Cycle ID: {cycleID} has been inserted successfully.")
         self.clear_ccform()
 
     def updatecropcycle(self):
+        if not check_role(self, "Manager", "update crop production"):
+            return
         selected_row = check_row_selected(self, self.cropCycleTable, "crop cycle")
         if selected_row is None:
             return
@@ -514,12 +558,13 @@ class CropWindow(QtWidgets.QMainWindow):
                 "To use a different ID, add a new crop cycle instead.")
             return
 
+        # The Manager is not changed: the record stays with the Manager who added it
         sql_query = """UPDATE CropCycle
-                       SET CropID = ?, PlotID = ?, PlantedDate = ?, HarvestDate = ?, Manager = ?
+                       SET CropID = ?, PlotID = ?, PlantedDate = ?, HarvestDate = ?
                        WHERE CropcycleID = ?"""
         try:
             with transaction() as cursor:
-                cursor.execute(sql_query, (cropID, plotID, planted, harvest, manager, selectedID))
+                cursor.execute(sql_query, (cropID, plotID, planted, harvest, selectedID))
                 rows_updated = cursor.rowcount
         except pyodbc.Error as error:
             show_database_error(self, error, f"update crop cycle {cycleID}")
@@ -531,13 +576,15 @@ class CropWindow(QtWidgets.QMainWindow):
                 f"Cycle ID: {cycleID} was not found in the database. It may have been deleted.")
             return
 
-        for column, value in enumerate([cropID, plotID, manager, planted, harvest], start=1):
-            self.cropCycleTable.setItem(selected_row, column, QTableWidgetItem(value))
+        # Reload the table so it shows the new plot and crop names
+        self.populate_cropcycle()
         QtWidgets.QMessageBox.information(
             self, "Crop Cycle Updated", f"Cycle ID: {cycleID} has been updated successfully.")
         self.clear_ccform()
 
     def deletecropcycle(self):
+        if not check_role(self, "Manager", "delete crop production"):
+            return
         selected_row = check_row_selected(self, self.cropCycleTable, "crop cycle")
         if selected_row is None:
             return
@@ -560,7 +607,8 @@ class CropWindow(QtWidgets.QMainWindow):
         self.cycleID.clear()
         self.crop.setCurrentIndex(0)
         self.plot.setCurrentIndex(0)
-        self.manager.setCurrentIndex(0)
+        # A Manager always sees their own name (new crop production is saved under them)
+        set_combo(self.manager, current_user["Username"] or "")
         self.clear_dates()
     def clear_dates(self):
         today = QDate.currentDate()

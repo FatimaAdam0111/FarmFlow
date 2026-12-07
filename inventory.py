@@ -20,6 +20,11 @@ class InventoryWindow(QtWidgets.QMainWindow):
         self.productSearch = add_search_bar(self.productTable, "Search products...")
         self.populate_products()
 
+        # The Catalog only shows data: no role may change the inventory here,
+        # so the Update and Delete buttons are switched off for everyone
+        self.updateButton.setEnabled(False)
+        self.deleteButton.setEnabled(False)
+
     def go_back(self):
             from menu import MenuWindow
             self.next_window = MenuWindow()
