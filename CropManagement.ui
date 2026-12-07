@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1560</width>
-    <height>825</height>
+    <width>1514</width>
+    <height>1234</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -17,40 +17,13 @@
    <string notr="true">BACKGROUND-COLOR:  #b3ce9a;n</string>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <widget class="QLabel" name="titleLabel">
-    <property name="geometry">
-     <rect>
-      <x>340</x>
-      <y>10</y>
-      <width>447</width>
-      <height>84</height>
-     </rect>
-    </property>
-    <property name="font">
-     <font>
-      <family>Papyrus</family>
-      <pointsize>32</pointsize>
-      <weight>75</weight>
-      <bold>true</bold>
-     </font>
-    </property>
-    <property name="styleSheet">
-     <string notr="true">color: #5D5A4A</string>
-    </property>
-    <property name="text">
-     <string>Crop Management</string>
-    </property>
-    <property name="alignment">
-     <set>Qt::AlignCenter</set>
-    </property>
-   </widget>
    <widget class="QGroupBox" name="cropInformationGroup">
     <property name="geometry">
      <rect>
-      <x>30</x>
-      <y>100</y>
-      <width>521</width>
-      <height>191</height>
+      <x>50</x>
+      <y>110</y>
+      <width>541</width>
+      <height>161</height>
      </rect>
     </property>
     <property name="maximumSize">
@@ -321,10 +294,10 @@ color: #5f734c</string>
    <widget class="QGroupBox" name="existingCropsGroup">
     <property name="geometry">
      <rect>
-      <x>30</x>
-      <y>310</y>
-      <width>931</width>
-      <height>431</height>
+      <x>50</x>
+      <y>270</y>
+      <width>651</width>
+      <height>341</height>
      </rect>
     </property>
     <property name="font">
@@ -347,8 +320,369 @@ color:  #087438</string>
       <rect>
        <x>20</x>
        <y>40</y>
-       <width>891</width>
-       <height>371</height>
+       <width>611</width>
+       <height>281</height>
+      </rect>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">QHeaderView::section {
+    background-color: #94b375;
+    color: #5D5A4A;
+    border: 1px solid #5D5A4A;
+    padding: 6px;
+    font-weight: bold;
+}
+QTableWidget {
+    background-color: #b3ce9a;
+    color: #5f734c;
+    gridline-color: #B8CDBA;
+    alternate-background-color: #EAF2E7;
+} </string>
+     </property>
+     <property name="selectionBehavior">
+      <enum>QAbstractItemView::SelectRows</enum>
+     </property>
+     <property name="rowCount">
+      <number>0</number>
+     </property>
+     <property name="columnCount">
+      <number>4</number>
+     </property>
+     <attribute name="horizontalHeaderDefaultSectionSize">
+      <number>150</number>
+     </attribute>
+     <column>
+      <property name="text">
+       <string>Crop ID</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Name</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Crop Type</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Growth Duration</string>
+      </property>
+     </column>
+    </widget>
+   </widget>
+   <widget class="QLabel" name="label">
+    <property name="geometry">
+     <rect>
+      <x>0</x>
+      <y>890</y>
+      <width>1551</width>
+      <height>341</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string/>
+    </property>
+    <property name="pixmap">
+     <pixmap>sticker4.png</pixmap>
+    </property>
+    <property name="scaledContents">
+     <bool>true</bool>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="BACKBUTTON">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>30</y>
+      <width>141</width>
+      <height>33</height>
+     </rect>
+    </property>
+    <property name="font">
+     <font>
+      <family>Arial</family>
+      <pointsize>12</pointsize>
+      <weight>75</weight>
+      <bold>true</bold>
+     </font>
+    </property>
+    <property name="styleSheet">
+     <string notr="true"> background-color: #94b375;
+ color: #5D5A4A;
+border: 1px solid #5D5A4A;</string>
+    </property>
+    <property name="text">
+     <string>Back to Menu</string>
+    </property>
+   </widget>
+   <widget class="QGroupBox" name="plotGroup">
+    <property name="geometry">
+     <rect>
+      <x>830</x>
+      <y>120</y>
+      <width>501</width>
+      <height>151</height>
+     </rect>
+    </property>
+    <property name="font">
+     <font>
+      <family>Poor Richard</family>
+      <pointsize>15</pointsize>
+      <weight>75</weight>
+      <bold>true</bold>
+     </font>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">color: #087438;
+background-color: #d5e9c1</string>
+    </property>
+    <property name="title">
+     <string>Plot Information</string>
+    </property>
+    <layout class="QGridLayout" name="gridLayout_2">
+     <item row="3" column="4">
+      <widget class="QPushButton" name="deleteButton1">
+       <property name="font">
+        <font>
+         <family>Arial</family>
+         <pointsize>12</pointsize>
+         <weight>75</weight>
+         <bold>true</bold>
+        </font>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">background-color:  #b3ce9a;
+color: #5f734c;</string>
+       </property>
+       <property name="text">
+        <string>Delete</string>
+       </property>
+      </widget>
+     </item>
+     <item row="2" column="2" colspan="4">
+      <widget class="QComboBox" name="status">
+       <property name="font">
+        <font>
+         <family>Poor Richard</family>
+         <pointsize>11</pointsize>
+        </font>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">background-color:  #b3ce9a;
+color: #5D5A4A;
+border: 1px solid #5D5A4A;</string>
+       </property>
+       <item>
+        <property name="text">
+         <string>Available</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Under maintenance</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>In use</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item row="2" column="0" colspan="2">
+      <widget class="QLabel" name="statusLabel">
+       <property name="font">
+        <font>
+         <family>Poor Richard</family>
+         <pointsize>10</pointsize>
+         <weight>75</weight>
+         <bold>true</bold>
+        </font>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">color:  #5D5A4A</string>
+       </property>
+       <property name="text">
+        <string>Status:</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="0" colspan="2">
+      <widget class="QLabel" name="plotNameLabel">
+       <property name="font">
+        <font>
+         <family>Poor Richard</family>
+         <pointsize>10</pointsize>
+         <weight>75</weight>
+         <bold>true</bold>
+        </font>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">color:  #5D5A4A</string>
+       </property>
+       <property name="text">
+        <string>Plot Name:</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="2" colspan="4">
+      <widget class="QLineEdit" name="plotName">
+       <property name="styleSheet">
+        <string notr="true">background-color:  #b3ce9a;
+color: #5D5A4A;
+border: 1px solid #5D5A4A;</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="0" colspan="2">
+      <widget class="QLabel" name="plotIDLabel">
+       <property name="font">
+        <font>
+         <family>Poor Richard</family>
+         <pointsize>10</pointsize>
+         <weight>75</weight>
+         <bold>true</bold>
+        </font>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">color:  #5D5A4A</string>
+       </property>
+       <property name="text">
+        <string>Plot ID:</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="0">
+      <spacer name="leftSpacer">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>100</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item row="3" column="3">
+      <widget class="QPushButton" name="updateButton1">
+       <property name="font">
+        <font>
+         <family>Arial</family>
+         <pointsize>12</pointsize>
+         <weight>75</weight>
+         <bold>true</bold>
+        </font>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">background-color:  #b3ce9a;
+color: #5f734c;</string>
+       </property>
+       <property name="text">
+        <string>Update</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="6">
+      <spacer name="rightSpacer">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>74</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item row="0" column="2" colspan="4">
+      <widget class="QLineEdit" name="plotID">
+       <property name="styleSheet">
+        <string notr="true">background-color:  #b3ce9a;
+color: #5D5A4A;
+border: 1px solid #5D5A4A;</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="5">
+      <widget class="QPushButton" name="clearButton1">
+       <property name="font">
+        <font>
+         <family>Arial</family>
+         <pointsize>12</pointsize>
+         <weight>75</weight>
+         <bold>true</bold>
+        </font>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">background-color:  #b3ce9a;
+color: #5f734c;</string>
+       </property>
+       <property name="text">
+        <string>Clear</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="1" colspan="2">
+      <widget class="QPushButton" name="addButton1">
+       <property name="font">
+        <font>
+         <family>Arial</family>
+         <pointsize>12</pointsize>
+         <weight>75</weight>
+         <bold>true</bold>
+        </font>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">background-color:  #b3ce9a;
+color: #5f734c;</string>
+       </property>
+       <property name="text">
+        <string>Add Plot</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </widget>
+   <widget class="QGroupBox" name="existingPlotsGroup">
+    <property name="enabled">
+     <bool>true</bool>
+    </property>
+    <property name="geometry">
+     <rect>
+      <x>830</x>
+      <y>270</y>
+      <width>501</width>
+      <height>341</height>
+     </rect>
+    </property>
+    <property name="font">
+     <font>
+      <family>Poor Richard</family>
+      <pointsize>15</pointsize>
+      <weight>75</weight>
+      <bold>true</bold>
+     </font>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">color: #087438;
+background-color: #d5e9c1</string>
+    </property>
+    <property name="title">
+     <string>Existing Plots</string>
+    </property>
+    <widget class="QTableWidget" name="plotTable">
+     <property name="geometry">
+      <rect>
+       <x>20</x>
+       <y>40</y>
+       <width>461</width>
+       <height>281</height>
       </rect>
      </property>
      <property name="styleSheet">
@@ -375,96 +709,590 @@ QTableWidget {
      <property name="columnCount">
       <number>3</number>
      </property>
+     <attribute name="horizontalHeaderCascadingSectionResizes">
+      <bool>false</bool>
+     </attribute>
      <attribute name="horizontalHeaderDefaultSectionSize">
-      <number>205</number>
+      <number>150</number>
+     </attribute>
+     <attribute name="verticalHeaderCascadingSectionResizes">
+      <bool>false</bool>
      </attribute>
      <column>
       <property name="text">
-       <string>Crop ID</string>
+       <string>Plot ID</string>
       </property>
      </column>
      <column>
       <property name="text">
-       <string>Crop Type</string>
+       <string>Plot Name</string>
       </property>
      </column>
      <column>
       <property name="text">
-       <string>Growth Duration</string>
+       <string>Status</string>
       </property>
      </column>
     </widget>
    </widget>
-   <widget class="QLabel" name="label">
+   <widget class="QFrame" name="frame">
     <property name="geometry">
      <rect>
-      <x>0</x>
-      <y>480</y>
-      <width>1551</width>
-      <height>341</height>
+      <x>30</x>
+      <y>90</y>
+      <width>691</width>
+      <height>541</height>
      </rect>
     </property>
-    <property name="text">
-     <string/>
+    <property name="styleSheet">
+     <string notr="true">background-color: #9FC163;</string>
     </property>
-    <property name="pixmap">
-     <pixmap>sticker4.png</pixmap>
+    <property name="frameShape">
+     <enum>QFrame::StyledPanel</enum>
     </property>
-    <property name="scaledContents">
-     <bool>true</bool>
+    <property name="frameShadow">
+     <enum>QFrame::Raised</enum>
     </property>
    </widget>
-   <widget class="QLabel" name="label_2">
+   <widget class="QFrame" name="frame_2">
     <property name="geometry">
      <rect>
-      <x>590</x>
+      <x>810</x>
       <y>100</y>
-      <width>251</width>
-      <height>151</height>
+      <width>541</width>
+      <height>531</height>
      </rect>
     </property>
-    <property name="text">
-     <string/>
+    <property name="styleSheet">
+     <string notr="true">background-color: #9FC163;</string>
     </property>
-    <property name="pixmap">
-     <pixmap>6.png</pixmap>
+    <property name="frameShape">
+     <enum>QFrame::StyledPanel</enum>
     </property>
-    <property name="scaledContents">
-     <bool>true</bool>
+    <property name="frameShadow">
+     <enum>QFrame::Raised</enum>
     </property>
    </widget>
-   <widget class="QPushButton" name="BACKBUTTON">
+   <widget class="QFrame" name="frame_3">
     <property name="geometry">
      <rect>
-      <x>50</x>
-      <y>30</y>
-      <width>141</width>
-      <height>33</height>
+      <x>10</x>
+      <y>670</y>
+      <width>1491</width>
+      <height>311</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">background-color: #9FC163;</string>
+    </property>
+    <property name="frameShape">
+     <enum>QFrame::StyledPanel</enum>
+    </property>
+    <property name="frameShadow">
+     <enum>QFrame::Raised</enum>
+    </property>
+    <widget class="QGroupBox" name="groupBox">
+     <property name="geometry">
+      <rect>
+       <x>10</x>
+       <y>20</y>
+       <width>361</width>
+       <height>271</height>
+      </rect>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">background-color: #d5e9c1;</string>
+     </property>
+     <property name="title">
+      <string/>
+     </property>
+     <layout class="QGridLayout" name="gridLayout_3">
+      <item row="2" column="0">
+       <layout class="QHBoxLayout" name="horizontalLayout">
+        <item>
+         <widget class="QPushButton" name="updateButton2">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>background-color: #b3ce9a;
+color: #5f734c;</string>
+          </property>
+          <property name="text">
+           <string>Update</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="deleteButton2">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>background-color: #b3ce9a;
+color: #5f734c;</string>
+          </property>
+          <property name="text">
+           <string>Delete</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="addButton2">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>background-color: #b3ce9a;
+color: #5f734c;</string>
+          </property>
+          <property name="text">
+           <string>Add</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="clearButton2">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>background-color: #b3ce9a;
+color: #5f734c;</string>
+          </property>
+          <property name="text">
+           <string>Clear</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item row="0" column="0">
+       <layout class="QFormLayout" name="formLayout_3">
+        <item row="0" column="0">
+         <widget class="QLabel" name="cycleIDLabel_3">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>color: #5D5A4A;</string>
+          </property>
+          <property name="text">
+           <string>ProductionID</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <widget class="QLineEdit" name="cycleID">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>50</weight>
+            <bold>false</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>background-color: #b3ce9a;
+border: 1px solid #5D5A4A;
+color: #5D5A4A;</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QLabel" name="cropLabel_3">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>color: #5D5A4A;</string>
+          </property>
+          <property name="text">
+           <string>Crop</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <widget class="QComboBox" name="crop">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>50</weight>
+            <bold>false</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>background-color: #b3ce9a;
+border: 1px solid #5D5A4A;
+color: #5D5A4A;</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QLabel" name="plotLabel_3">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>color: #5D5A4A;</string>
+          </property>
+          <property name="text">
+           <string>Plot</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="1">
+         <widget class="QComboBox" name="plot">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>50</weight>
+            <bold>false</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>background-color: #b3ce9a;
+border: 1px solid #5D5A4A;
+color: #5D5A4A;</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="0">
+         <widget class="QLabel" name="managerLabel_3">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>color: #5D5A4A;</string>
+          </property>
+          <property name="text">
+           <string>Manager</string>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="1">
+         <widget class="QComboBox" name="manager">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>50</weight>
+            <bold>false</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>background-color: #b3ce9a;
+border: 1px solid #5D5A4A;
+color: #5D5A4A;</string>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="0">
+         <widget class="QLabel" name="plantingDateLabel_3">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>color: #5D5A4A;</string>
+          </property>
+          <property name="text">
+           <string>Planting Date</string>
+          </property>
+         </widget>
+        </item>
+        <item row="5" column="1">
+         <widget class="QDateEdit" name="plantingDate">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>50</weight>
+            <bold>false</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>background-color: #b3ce9a;
+border: 1px solid #5D5A4A;
+color: #5D5A4A;</string>
+          </property>
+          <property name="displayFormat">
+           <string>yyyy-MM-dd</string>
+          </property>
+          <property name="calendarPopup">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item row="6" column="0">
+         <widget class="QLabel" name="expectedHarvestDateLabel_3">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>color: #5D5A4A;</string>
+          </property>
+          <property name="text">
+           <string>Expected Harvest Date</string>
+          </property>
+         </widget>
+        </item>
+        <item row="6" column="1">
+         <widget class="QDateEdit" name="expectedHarvestDate">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>50</weight>
+            <bold>false</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>background-color: #b3ce9a;
+border: 1px solid #5D5A4A;
+color: #5D5A4A;</string>
+          </property>
+          <property name="displayFormat">
+           <string>yyyy-MM-dd</string>
+          </property>
+          <property name="calendarPopup">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="0">
+         <widget class="QLabel" name="expectedHarvestDateLabel_4">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>color: #5D5A4A;</string>
+          </property>
+          <property name="text">
+           <string>Quantity</string>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="1">
+         <widget class="QLineEdit" name="quantity">
+          <property name="font">
+           <font>
+            <family>Poor Richard</family>
+            <pointsize>10</pointsize>
+            <weight>50</weight>
+            <bold>false</bold>
+           </font>
+          </property>
+          <property name="styleSheet">
+           <string>background-color: #b3ce9a;
+border: 1px solid #5D5A4A;
+color: #5D5A4A;</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+     </layout>
+    </widget>
+    <widget class="QGroupBox" name="groupBox_2">
+     <property name="geometry">
+      <rect>
+       <x>380</x>
+       <y>20</y>
+       <width>1091</width>
+       <height>271</height>
+      </rect>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">background-color: #d5e9c1;</string>
+     </property>
+     <property name="title">
+      <string/>
+     </property>
+     <widget class="QLabel" name="existingCropCyclesLabel">
+      <property name="geometry">
+       <rect>
+        <x>20</x>
+        <y>10</y>
+        <width>400</width>
+        <height>34</height>
+       </rect>
+      </property>
+      <property name="font">
+       <font>
+        <family>Poor Richard</family>
+        <pointsize>15</pointsize>
+        <weight>75</weight>
+        <bold>true</bold>
+       </font>
+      </property>
+      <property name="styleSheet">
+       <string>color: #087438;</string>
+      </property>
+      <property name="text">
+       <string>Crop Production</string>
+      </property>
+     </widget>
+     <widget class="QTableWidget" name="cropCycleTable">
+      <property name="geometry">
+       <rect>
+        <x>20</x>
+        <y>40</y>
+        <width>1061</width>
+        <height>211</height>
+       </rect>
+      </property>
+      <property name="styleSheet">
+       <string>QHeaderView::section {
+    background-color: #94b375;
+    color: #5D5A4A;
+    padding: 6px;
+    font-weight: bold;
+}
+QTableWidget {
+background-color: #b3ce9a;
+}</string>
+      </property>
+      <property name="rowCount">
+       <number>0</number>
+      </property>
+      <property name="columnCount">
+       <number>7</number>
+      </property>
+      <attribute name="horizontalHeaderDefaultSectionSize">
+       <number>150</number>
+      </attribute>
+      <column>
+       <property name="text">
+        <string>Production ID</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Plot Name</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Crop</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Manager</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Planted date</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Harvest date</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Quantity</string>
+       </property>
+      </column>
+     </widget>
+    </widget>
+   </widget>
+   <widget class="QLabel" name="titleLabel">
+    <property name="geometry">
+     <rect>
+      <x>510</x>
+      <y>0</y>
+      <width>543</width>
+      <height>84</height>
      </rect>
     </property>
     <property name="font">
      <font>
-      <family>Arial</family>
-      <pointsize>12</pointsize>
+      <family>Papyrus</family>
+      <pointsize>32</pointsize>
       <weight>75</weight>
       <bold>true</bold>
      </font>
     </property>
     <property name="styleSheet">
-     <string notr="true"> background-color: #94b375;
- color: #5D5A4A;
-border: 1px solid #5D5A4A;</string>
+     <string notr="true">color: #5D5A4A;</string>
     </property>
     <property name="text">
-     <string>Back to Menu</string>
+     <string>Crop Management</string>
+    </property>
+    <property name="alignment">
+     <set>Qt::AlignCenter</set>
     </property>
    </widget>
    <zorder>label</zorder>
-   <zorder>titleLabel</zorder>
+   <zorder>frame_3</zorder>
+   <zorder>frame_2</zorder>
+   <zorder>frame</zorder>
    <zorder>cropInformationGroup</zorder>
    <zorder>existingCropsGroup</zorder>
-   <zorder>label_2</zorder>
    <zorder>BACKBUTTON</zorder>
+   <zorder>plotGroup</zorder>
+   <zorder>existingPlotsGroup</zorder>
+   <zorder>titleLabel</zorder>
   </widget>
  </widget>
  <resources/>

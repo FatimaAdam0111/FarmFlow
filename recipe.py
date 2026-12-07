@@ -38,6 +38,7 @@ class RecipeWindow(QtWidgets.QMainWindow):
         self.addButton.clicked.connect(self.addrecipe)
         self.updateButton.clicked.connect(self.updaterecipe)
         self.deleteButton.clicked.connect(self.deleterecipe)
+        self.clearButton.clicked.connect(self.clear_form)
 
     def go_back(self):
         from menu import MenuWindow

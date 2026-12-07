@@ -20,8 +20,8 @@
    <widget class="QLabel" name="titleLabel">
     <property name="geometry">
      <rect>
-      <x>300</x>
-      <y>10</y>
+      <x>130</x>
+      <y>40</y>
       <width>523</width>
       <height>75</height>
      </rect>
@@ -38,43 +38,19 @@
      <string>color: #5D5A4A;</string>
     </property>
     <property name="text">
-     <string>Inventory Management</string>
+     <string>Inventory</string>
     </property>
     <property name="alignment">
      <set>Qt::AlignCenter</set>
     </property>
    </widget>
-   <widget class="QLabel" name="inventoryRecordsLabel">
-    <property name="geometry">
-     <rect>
-      <x>40</x>
-      <y>220</y>
-      <width>400</width>
-      <height>34</height>
-     </rect>
-    </property>
-    <property name="font">
-     <font>
-      <family>Poor Richard</family>
-      <pointsize>15</pointsize>
-      <weight>75</weight>
-      <bold>true</bold>
-     </font>
-    </property>
-    <property name="styleSheet">
-     <string>color: #087438;</string>
-    </property>
-    <property name="text">
-     <string>Existing Inventory</string>
-    </property>
-   </widget>
    <widget class="QTableWidget" name="inventoryTable">
     <property name="geometry">
      <rect>
-      <x>40</x>
-      <y>260</y>
-      <width>801</width>
-      <height>471</height>
+      <x>30</x>
+      <y>130</y>
+      <width>731</width>
+      <height>631</height>
      </rect>
     </property>
     <property name="styleSheet">
@@ -103,7 +79,7 @@ alternate-background-color: #EAF2E7;
      <number>4</number>
     </property>
     <attribute name="horizontalHeaderDefaultSectionSize">
-     <number>200</number>
+     <number>180</number>
     </attribute>
     <column>
      <property name="text">
@@ -201,123 +177,6 @@ color: #5f734c</string>
      <string>Clear</string>
     </property>
    </widget>
-   <widget class="QWidget" name="layoutWidget">
-    <property name="geometry">
-     <rect>
-      <x>40</x>
-      <y>100</y>
-      <width>421</width>
-      <height>111</height>
-     </rect>
-    </property>
-    <layout class="QFormLayout" name="formLayout">
-     <item row="0" column="0">
-      <widget class="QLabel" name="productLabel">
-       <property name="font">
-        <font>
-         <family>Poor Richard</family>
-         <pointsize>10</pointsize>
-         <weight>75</weight>
-         <bold>true</bold>
-        </font>
-       </property>
-       <property name="styleSheet">
-        <string>color: #5D5A4A;</string>
-       </property>
-       <property name="text">
-        <string>Product ID</string>
-       </property>
-      </widget>
-     </item>
-     <item row="0" column="1">
-      <widget class="QComboBox" name="product">
-       <property name="font">
-        <font>
-         <family>Poor Richard</family>
-         <pointsize>10</pointsize>
-         <weight>50</weight>
-         <bold>false</bold>
-        </font>
-       </property>
-       <property name="styleSheet">
-        <string>background-color: #b3ce9a;
-border: 1px solid #5D5A4A;
-color: #5D5A4A;</string>
-       </property>
-      </widget>
-     </item>
-     <item row="1" column="0">
-      <widget class="QLabel" name="quantityAvailableLabel">
-       <property name="font">
-        <font>
-         <family>Poor Richard</family>
-         <pointsize>10</pointsize>
-         <weight>75</weight>
-         <bold>true</bold>
-        </font>
-       </property>
-       <property name="styleSheet">
-        <string>color: #5D5A4A;</string>
-       </property>
-       <property name="text">
-        <string>Quantity Available</string>
-       </property>
-      </widget>
-     </item>
-     <item row="1" column="1">
-      <widget class="QLineEdit" name="quantityAvailable">
-       <property name="font">
-        <font>
-         <family>Poor Richard</family>
-         <pointsize>10</pointsize>
-         <weight>50</weight>
-         <bold>false</bold>
-        </font>
-       </property>
-       <property name="styleSheet">
-        <string>background-color: #b3ce9a;
-border: 1px solid #5D5A4A;
-color: #5D5A4A;</string>
-       </property>
-      </widget>
-     </item>
-     <item row="2" column="0">
-      <widget class="QLabel" name="reorderLevelLabel">
-       <property name="font">
-        <font>
-         <family>Poor Richard</family>
-         <pointsize>10</pointsize>
-         <weight>75</weight>
-         <bold>true</bold>
-        </font>
-       </property>
-       <property name="styleSheet">
-        <string>color: #5D5A4A;</string>
-       </property>
-       <property name="text">
-        <string>Last Updated</string>
-       </property>
-      </widget>
-     </item>
-     <item row="2" column="1">
-      <widget class="QLineEdit" name="reorderLevel">
-       <property name="font">
-        <font>
-         <family>Poor Richard</family>
-         <pointsize>10</pointsize>
-         <weight>50</weight>
-         <bold>false</bold>
-        </font>
-       </property>
-       <property name="styleSheet">
-        <string>background-color: #b3ce9a;
-border: 1px solid #5D5A4A;
-color: #5D5A4A;</string>
-       </property>
-      </widget>
-     </item>
-    </layout>
-   </widget>
    <widget class="QPushButton" name="BACKBUTTON">
     <property name="geometry">
      <rect>
@@ -363,35 +222,95 @@ border: 1px solid #5D5A4A;</string>
      <bool>true</bool>
     </property>
    </widget>
-   <widget class="QLabel" name="label_2">
+   <widget class="QTableWidget" name="productTable">
     <property name="geometry">
      <rect>
-      <x>490</x>
-      <y>90</y>
-      <width>311</width>
-      <height>161</height>
+      <x>860</x>
+      <y>120</y>
+      <width>551</width>
+      <height>641</height>
      </rect>
     </property>
+    <property name="styleSheet">
+     <string notr="true">QHeaderView::section {
+background-color: #94b375;
+color: #5D5A4A;
+border: 1px solid #5D5A4A;
+padding: 6px;
+font-weight: bold;
+}
+QTableWidget {
+background-color: #d5e9c1;
+color: #5f734c;
+gridline-color: #B8CDBA;
+
+}
+</string>
+    </property>
+    <property name="selectionBehavior">
+     <enum>QAbstractItemView::SelectRows</enum>
+    </property>
+    <property name="rowCount">
+     <number>0</number>
+    </property>
+    <property name="columnCount">
+     <number>3</number>
+    </property>
+    <attribute name="horizontalHeaderDefaultSectionSize">
+     <number>180</number>
+    </attribute>
+    <column>
+     <property name="text">
+      <string>Product ID</string>
+     </property>
+    </column>
+    <column>
+     <property name="text">
+      <string>Product Name</string>
+     </property>
+    </column>
+    <column>
+     <property name="text">
+      <string>Product Category</string>
+     </property>
+    </column>
+   </widget>
+   <widget class="QLabel" name="titleLabel_2">
+    <property name="geometry">
+     <rect>
+      <x>830</x>
+      <y>40</y>
+      <width>523</width>
+      <height>75</height>
+     </rect>
+    </property>
+    <property name="font">
+     <font>
+      <family>Papyrus</family>
+      <pointsize>32</pointsize>
+      <weight>75</weight>
+      <bold>true</bold>
+     </font>
+    </property>
+    <property name="styleSheet">
+     <string>color: #5D5A4A;</string>
+    </property>
     <property name="text">
-     <string/>
+     <string>Products Catalog</string>
     </property>
-    <property name="pixmap">
-     <pixmap>13.png</pixmap>
-    </property>
-    <property name="scaledContents">
-     <bool>true</bool>
+    <property name="alignment">
+     <set>Qt::AlignCenter</set>
     </property>
    </widget>
    <zorder>label</zorder>
    <zorder>titleLabel</zorder>
-   <zorder>inventoryRecordsLabel</zorder>
    <zorder>inventoryTable</zorder>
    <zorder>updateButton</zorder>
    <zorder>deleteButton</zorder>
    <zorder>clearButton</zorder>
-   <zorder>layoutWidget</zorder>
    <zorder>BACKBUTTON</zorder>
-   <zorder>label_2</zorder>
+   <zorder>productTable</zorder>
+   <zorder>titleLabel_2</zorder>
   </widget>
  </widget>
  <resources/>

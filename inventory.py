@@ -17,6 +17,9 @@ class InventoryWindow(QtWidgets.QMainWindow):
         self.inventorySearch = add_search_bar(self.inventoryTable, "Search inventory...")
         self.populate_inventory()
 
+        self.productSearch = add_search_bar(self.productTable, "Search products...")
+        self.populate_products()
+
     def go_back(self):
             from menu import MenuWindow
             self.next_window = MenuWindow()
@@ -37,3 +40,18 @@ class InventoryWindow(QtWidgets.QMainWindow):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+
+    def populate_products(self):
+            try:
+                rows = fetch_all("select * from products")
+            except pyodbc.Error as error:
+                show_database_error(self, error, "load the products")
+                return
+    
+            # Fill the table (the search bar re-applies its filter automatically)
+            fill_table(self.productTable, rows)
+    
+            header = self.productTable.horizontalHeader()
+            header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+            header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+            header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)

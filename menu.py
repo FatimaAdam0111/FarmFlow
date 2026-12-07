@@ -1,11 +1,9 @@
 
 from PyQt6 import QtWidgets, uic
-from plot import PlotWindow
 from crop import CropWindow
 from livestock import LivestockWindow
 from workstation import WorkstationWindow
 from products import ProductsWindow
-from cropcycle import CropCycleWindow
 from production import ProductionWindow
 from inventory import InventoryWindow
 from recipe import RecipeWindow
@@ -18,16 +16,16 @@ class MenuWindow(QtWidgets.QMainWindow):
         super().__init__()
         uic.loadUi("Menu.ui", self)
 
-        self.PLOTBUTTON.clicked.connect(self.open_plot)
+        # self.PLOTBUTTON.clicked.connect(self.open_plot)
         self.CROPBUTTON.clicked.connect(self.open_crop)
         self.LIVESTOCKBUTTON.clicked.connect(self.open_livestock)
         self.WORKSTATIONBUTTON.clicked.connect(self.open_workstation)
-        self.PRODUCTSBUTTON.clicked.connect(self.open_products)
-        self.CYCLEBUTTON.clicked.connect(self.open_cycle)
-        self.PRODUCTIONBUTTON.clicked.connect(self.open_production)
+        # self.PRODUCTSBUTTON.clicked.connect(self.open_products)
+        # self.CYCLEBUTTON.clicked.connect(self.open_cycle)
+        # self.PRODUCTIONBUTTON.clicked.connect(self.open_production)
         self.INVENTORYBUTTON.clicked.connect(self.open_inventory)
-        self.RECIPEBUTTON.clicked.connect(self.open_recipe)
-        self.INGREDIENTSBUTTON.clicked.connect(self.open_ingredients)
+        # self.RECIPEBUTTON.clicked.connect(self.open_recipe)
+        # self.INGREDIENTSBUTTON.clicked.connect(self.open_ingredients)
         self.Logoutbutton.clicked.connect(self.open_login)
 
     def open_plot(self):

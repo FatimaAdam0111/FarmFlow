@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1560</width>
-    <height>823</height>
+    <width>1582</width>
+    <height>1297</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -82,7 +82,7 @@ QHeaderView::section {
    <widget class="QLabel" name="titleLabel">
     <property name="geometry">
      <rect>
-      <x>330</x>
+      <x>520</x>
       <y>10</y>
       <width>543</width>
       <height>84</height>
@@ -98,10 +98,10 @@ QHeaderView::section {
    <widget class="QGroupBox" name="livestockInformationGroup">
     <property name="geometry">
      <rect>
-      <x>25</x>
-      <y>92</y>
-      <width>571</width>
-      <height>207</height>
+      <x>150</x>
+      <y>100</y>
+      <width>531</width>
+      <height>181</height>
      </rect>
     </property>
     <property name="styleSheet">
@@ -214,10 +214,10 @@ border: 1px solid #5D5A4A;</string>
    <widget class="QGroupBox" name="existingLivestockGroup">
     <property name="geometry">
      <rect>
-      <x>20</x>
-      <y>320</y>
-      <width>681</width>
-      <height>441</height>
+      <x>145</x>
+      <y>268</y>
+      <width>541</width>
+      <height>371</height>
      </rect>
     </property>
     <property name="styleSheet">
@@ -230,10 +230,10 @@ border: none</string>
     <widget class="QTableWidget" name="livestockTable">
      <property name="geometry">
       <rect>
-       <x>19</x>
-       <y>29</y>
-       <width>611</width>
-       <height>381</height>
+       <x>20</x>
+       <y>50</y>
+       <width>491</width>
+       <height>301</height>
       </rect>
      </property>
      <property name="styleSheet">
@@ -287,7 +287,7 @@ QTableWidget {
     <property name="geometry">
      <rect>
       <x>50</x>
-      <y>560</y>
+      <y>1040</y>
       <width>1511</width>
       <height>261</height>
      </rect>
@@ -296,26 +296,7 @@ QTableWidget {
      <string/>
     </property>
     <property name="pixmap">
-     <pixmap>../../.designer/backup/sticker4.png</pixmap>
-    </property>
-    <property name="scaledContents">
-     <bool>true</bool>
-    </property>
-   </widget>
-   <widget class="QLabel" name="label_2">
-    <property name="geometry">
-     <rect>
-      <x>560</x>
-      <y>100</y>
-      <width>341</width>
-      <height>221</height>
-     </rect>
-    </property>
-    <property name="text">
-     <string/>
-    </property>
-    <property name="pixmap">
-     <pixmap>../../.designer/backup/7.png</pixmap>
+     <pixmap>sticker4.png</pixmap>
     </property>
     <property name="scaledContents">
      <bool>true</bool>
@@ -350,10 +331,10 @@ border: 1px solid #5D5A4A;</string>
    <widget class="QGroupBox" name="livestockInformationGroup_2">
     <property name="geometry">
      <rect>
-      <x>880</x>
+      <x>850</x>
       <y>100</y>
-      <width>571</width>
-      <height>207</height>
+      <width>561</width>
+      <height>181</height>
      </rect>
     </property>
     <property name="styleSheet">
@@ -364,6 +345,50 @@ border: 1 px solid  #d5e9c1;</string>
      <string>Livestock Product</string>
     </property>
     <layout class="QGridLayout" name="gridLayout_2">
+     <item row="0" column="2">
+      <layout class="QVBoxLayout" name="verticalLayout_3">
+       <item>
+        <widget class="QPushButton" name="addAnimalButton_2">
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a;</string>
+         </property>
+         <property name="text">
+          <string>Add Product</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="updateButton_2">
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a;</string>
+         </property>
+         <property name="text">
+          <string>Update</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="deleteButton2">
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a;</string>
+         </property>
+         <property name="text">
+          <string>Delete</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="clearButton_2">
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a;</string>
+         </property>
+         <property name="text">
+          <string>Clear</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
      <item row="0" column="0">
       <layout class="QVBoxLayout" name="verticalLayout_6">
        <item>
@@ -417,59 +442,15 @@ border: 1px solid #5D5A4A;</string>
        </item>
       </layout>
      </item>
-     <item row="0" column="2">
-      <layout class="QVBoxLayout" name="verticalLayout_3">
-       <item>
-        <widget class="QPushButton" name="addAnimalButton_2">
-         <property name="styleSheet">
-          <string notr="true">background-color: #b3ce9a;</string>
-         </property>
-         <property name="text">
-          <string>Add Product</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="updateButton_2">
-         <property name="styleSheet">
-          <string notr="true">background-color: #b3ce9a;</string>
-         </property>
-         <property name="text">
-          <string>Update</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="deleteButton2">
-         <property name="styleSheet">
-          <string notr="true">background-color: #b3ce9a;</string>
-         </property>
-         <property name="text">
-          <string>Delete</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QPushButton" name="clearButton_2">
-         <property name="styleSheet">
-          <string notr="true">background-color: #b3ce9a;</string>
-         </property>
-         <property name="text">
-          <string>Clear</string>
-         </property>
-        </widget>
-       </item>
-      </layout>
-     </item>
     </layout>
    </widget>
    <widget class="QGroupBox" name="existingLivestockGroup_2">
     <property name="geometry">
      <rect>
-      <x>880</x>
-      <y>320</y>
-      <width>581</width>
-      <height>441</height>
+      <x>850</x>
+      <y>270</y>
+      <width>561</width>
+      <height>371</height>
      </rect>
     </property>
     <property name="styleSheet">
@@ -485,7 +466,7 @@ border: none</string>
        <x>60</x>
        <y>40</y>
        <width>461</width>
-       <height>381</height>
+       <height>311</height>
       </rect>
      </property>
      <property name="styleSheet">
@@ -530,7 +511,472 @@ QTableWidget {
      </column>
     </widget>
    </widget>
-   <zorder>label_2</zorder>
+   <widget class="QFrame" name="frame">
+    <property name="geometry">
+     <rect>
+      <x>120</x>
+      <y>90</y>
+      <width>591</width>
+      <height>571</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">background-color: #9FC163;</string>
+    </property>
+    <property name="frameShape">
+     <enum>QFrame::StyledPanel</enum>
+    </property>
+    <property name="frameShadow">
+     <enum>QFrame::Raised</enum>
+    </property>
+   </widget>
+   <widget class="QFrame" name="frame_2">
+    <property name="geometry">
+     <rect>
+      <x>820</x>
+      <y>90</y>
+      <width>641</width>
+      <height>571</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">background-color: #9FC163;</string>
+    </property>
+    <property name="frameShape">
+     <enum>QFrame::StyledPanel</enum>
+    </property>
+    <property name="frameShadow">
+     <enum>QFrame::Raised</enum>
+    </property>
+   </widget>
+   <widget class="QGroupBox" name="existingProductionOrdersGroup">
+    <property name="geometry">
+     <rect>
+      <x>460</x>
+      <y>730</y>
+      <width>1061</width>
+      <height>311</height>
+     </rect>
+    </property>
+    <property name="font">
+     <font>
+      <family>Poor Richard</family>
+      <pointsize>15</pointsize>
+      <weight>75</weight>
+      <bold>true</bold>
+     </font>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">color: #087438; background-color: #d5e9c1;</string>
+    </property>
+    <property name="title">
+     <string>Existing Production Orders</string>
+    </property>
+    <layout class="QVBoxLayout" name="tableLayout">
+     <item>
+      <widget class="QTableWidget" name="productionTable">
+       <property name="styleSheet">
+        <string notr="true">QHeaderView::section {
+background-color: #94b375;
+color: #5D5A4A;
+border: 1px solid #5D5A4A;
+padding: 6px;
+font-weight: bold;
+}
+QTableWidget {
+background-color: #b3ce9a;
+color: #5f734c;
+gridline-color: #B8CDBA;
+alternate-background-color: #EAF2E7;
+}
+
+</string>
+       </property>
+       <property name="alternatingRowColors">
+        <bool>false</bool>
+       </property>
+       <property name="selectionBehavior">
+        <enum>QAbstractItemView::SelectRows</enum>
+       </property>
+       <property name="rowCount">
+        <number>0</number>
+       </property>
+       <property name="columnCount">
+        <number>5</number>
+       </property>
+       <attribute name="horizontalHeaderDefaultSectionSize">
+        <number>115</number>
+       </attribute>
+       <column>
+        <property name="text">
+         <string>Production ID</string>
+        </property>
+       </column>
+       <column>
+        <property name="text">
+         <string>Date</string>
+        </property>
+       </column>
+       <column>
+        <property name="text">
+         <string>Product ID</string>
+        </property>
+       </column>
+       <column>
+        <property name="text">
+         <string>Quantity</string>
+        </property>
+       </column>
+       <column>
+        <property name="text">
+         <string>Unit</string>
+        </property>
+       </column>
+      </widget>
+     </item>
+    </layout>
+   </widget>
+   <widget class="QFrame" name="frame_3">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>720</y>
+      <width>1521</width>
+      <height>341</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">background-color: #9FC163;</string>
+    </property>
+    <property name="frameShape">
+     <enum>QFrame::StyledPanel</enum>
+    </property>
+    <property name="frameShadow">
+     <enum>QFrame::Raised</enum>
+    </property>
+    <widget class="QGroupBox" name="productionOrderInformationGroup">
+     <property name="geometry">
+      <rect>
+       <x>10</x>
+       <y>10</y>
+       <width>421</width>
+       <height>311</height>
+      </rect>
+     </property>
+     <property name="font">
+      <font>
+       <family>Poor Richard</family>
+       <pointsize>15</pointsize>
+       <weight>75</weight>
+       <bold>true</bold>
+      </font>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">color: #087438;
+background-color: #d5e9c1;</string>
+     </property>
+     <property name="title">
+      <string>Production Order Information</string>
+     </property>
+     <widget class="QWidget" name="layoutWidget_4">
+      <property name="geometry">
+       <rect>
+        <x>130</x>
+        <y>41</y>
+        <width>281</width>
+        <height>182</height>
+       </rect>
+      </property>
+      <layout class="QVBoxLayout" name="verticalLayout_10">
+       <item>
+        <widget class="QLineEdit" name="orderID_2">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a; border: 1px solid #5D5A4A; color: #5D5A4A;</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QDateEdit" name="orderDate_2">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a; border: 1px solid #5D5A4A; color: #5D5A4A;</string>
+         </property>
+         <property name="displayFormat">
+          <string>yyyy-MM-dd</string>
+         </property>
+         <property name="calendarPopup">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QComboBox" name="product_2">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a; border: 1px solid #5D5A4A; color: #5D5A4A;</string>
+         </property>
+         <item>
+          <property name="text">
+           <string/>
+          </property>
+         </item>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLineEdit" name="quantity_3">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a; border: 1px solid #5D5A4A; color: #5D5A4A;</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QComboBox" name="unit_2">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a; border: 1px solid #5D5A4A; color: #5D5A4A;</string>
+         </property>
+         <item>
+          <property name="text">
+           <string>kg</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>g</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>litre</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>piece</string>
+          </property>
+         </item>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="layoutWidget_5">
+      <property name="geometry">
+       <rect>
+        <x>10</x>
+        <y>41</y>
+        <width>97</width>
+        <height>141</height>
+       </rect>
+      </property>
+      <layout class="QVBoxLayout" name="verticalLayout_11">
+       <item>
+        <widget class="QLabel" name="orderIDLabel_2">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">color: #5D5A4A;</string>
+         </property>
+         <property name="text">
+          <string>Production Id</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="dateLabel_2">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">color: #5D5A4A;</string>
+         </property>
+         <property name="text">
+          <string>Date:</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="productTypeLabel_2">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">color: #5D5A4A;</string>
+         </property>
+         <property name="text">
+          <string>Product ID</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="quantityLabel_2">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">color: #5D5A4A;</string>
+         </property>
+         <property name="text">
+          <string>Quantity:</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="unitLabel_2">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">color: #5D5A4A;</string>
+         </property>
+         <property name="text">
+          <string>Unit:</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="layoutWidget_6">
+      <property name="geometry">
+       <rect>
+        <x>10</x>
+        <y>240</y>
+        <width>395</width>
+        <height>38</height>
+       </rect>
+      </property>
+      <layout class="QHBoxLayout" name="horizontalLayout">
+       <item>
+        <widget class="QPushButton" name="addOrderButton_2">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a; color: #5f734c;</string>
+         </property>
+         <property name="text">
+          <string>Add Order</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="updateButton_4">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a; color: #5f734c;</string>
+         </property>
+         <property name="text">
+          <string>Update</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="deleteButton_3">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a; color: #5f734c;</string>
+         </property>
+         <property name="text">
+          <string>Delete</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="clearButton_4">
+         <property name="font">
+          <font>
+           <family>Poor Richard</family>
+           <pointsize>10</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background-color: #b3ce9a; color: #5f734c;</string>
+         </property>
+         <property name="text">
+          <string>Clear</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </widget>
+   <zorder>frame_3</zorder>
+   <zorder>frame_2</zorder>
+   <zorder>frame</zorder>
    <zorder>label</zorder>
    <zorder>titleLabel</zorder>
    <zorder>livestockInformationGroup</zorder>
@@ -538,6 +984,7 @@ QTableWidget {
    <zorder>BACKBUTTON</zorder>
    <zorder>livestockInformationGroup_2</zorder>
    <zorder>existingLivestockGroup_2</zorder>
+   <zorder>existingProductionOrdersGroup</zorder>
   </widget>
  </widget>
  <resources/>

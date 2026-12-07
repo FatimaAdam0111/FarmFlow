@@ -3,12 +3,22 @@ from PyQt6 import QtWidgets, uic
 from menu import MenuWindow
 import pyodbc
 
-# Shared database connection and error messages (see db.py)
-from db import fetch_one, show_database_error
-# Shared input validation helper (see ui_helpers.py)
-from ui_helpers import check_required_fields
-
 Role = ['Admin', 'Manager', 'General User']
+server =  r'localhost\SQLEXPRESS'
+database = 'FarmFlow'  # Name of your Northwind database
+use_windows_authentication = True  # Set to True to use Windows Authentication
+username = 'sa'  # Specify a username if not using Windows Authentication
+password = 'Fall2022.dbms'  # Specify a password if not using Windows Authentication
+
+
+# Create the connection string based on the authentication method chosen
+if use_windows_authentication:
+    connection_string = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={server};DATABASE={database};Trusted_Connection=yes;'
+else:
+    connection_string = f'DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={server};DATABASE={database};UID={username};PWD={password}'
+connection = pyodbc.connect(connection_string)
+
+cursor = connection.cursor()
 
 
 class LoginWindow(QtWidgets.QMainWindow):
@@ -29,20 +39,10 @@ class LoginWindow(QtWidgets.QMainWindow):
         username= self.usernamelineEdit.text().strip()
         password= self.passwordlineEdit.text()
         role= self.comboBox.currentText()
-
-        # Check the form before touching the database
-        if not check_required_fields(self, {"Username": username, "Password": password}):
-            return
-
         select_query = "SELECT 1 FROM Users WHERE Username = ? AND Password = ? AND Role = ?"
-        try:
-            user = fetch_one(select_query, (username, password, role))
-        except pyodbc.Error as error:
-            # e.g. SQL Server is not running -> show a clear message instead of crashing
-            show_database_error(self, error, "log in")
-            return
+        cursor.execute(select_query, (username, password, role))
 
-        if user:
+        if cursor.fetchone():
             QtWidgets.QMessageBox.information(self, "Login successful", f"Welcome, {username}!")
             self.next_window = MenuWindow()
             self.next_window.show()
