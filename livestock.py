@@ -306,6 +306,20 @@ class LivestockWindow(QtWidgets.QMainWindow):
         if selected_row is None:
             return
         livestockID = get_cell_text(self.livestockTable, selected_row, 0)
+        livestockName = get_cell_text(self.livestockTable, selected_row, 1)
+
+        # Ask first, because deleting the livestock also deletes all of its products
+        try:
+            count = fetch_one("SELECT COUNT(*) FROM LivestockProducts WHERE LivestockID = ?", (livestockID,))[0]
+        except pyodbc.Error as error:
+            show_database_error(self, error, f"check livestock {livestockID}")
+            return
+        answer = QtWidgets.QMessageBox.question(
+            self, "Delete Livestock",
+            f"Delete livestock {livestockID.strip()} ({livestockName.strip()}) and its {count} product(s)?\n\n"
+            "This cannot be undone.")
+        if answer != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
 
         try:
             # All deletes are saved together, or none of them are.
@@ -429,6 +443,14 @@ class LivestockWindow(QtWidgets.QMainWindow):
         LivestockID = get_cell_text(self.productTable, selected_row, 0)
         ProductID = get_cell_text(self.productTable, selected_row, 1)
 
+        # Ask first, because a deleted product cannot be brought back
+        answer = QtWidgets.QMessageBox.question(
+            self, "Delete Livestock Product",
+            f"Delete product {ProductID.strip()} of livestock {LivestockID.strip()}?\n\n"
+            "This cannot be undone.")
+        if answer != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
+
         try:
             # Both deletes are saved together, or neither is saved.
             # The link row is deleted before the product it points to.
@@ -437,14 +459,24 @@ class LivestockWindow(QtWidgets.QMainWindow):
                                 WHERE LivestockID = ? AND LivestockProductID = ?
                             """
                 cursor.execute(sql_query, (LivestockID, ProductID))
+                rows_deleted = cursor.rowcount  # 0 means the product was already deleted
 
-                sql_query = """DELETE FROM products
-                                WHERE ProductID = ?
-                            """
-                cursor.execute(sql_query, (ProductID,))
+                # The product itself is only deleted if its link row was found
+                if rows_deleted > 0:
+                    sql_query = """DELETE FROM products
+                                    WHERE ProductID = ?
+                                """
+                    cursor.execute(sql_query, (ProductID,))
         except pyodbc.Error as error:
             # e.g. the product still has production or inventory records -> "used by other records"
             show_database_error(self, error, f"delete product {ProductID}")
+            return
+
+        if rows_deleted == 0:
+            QtWidgets.QMessageBox.warning(
+                self, "Product Not Found",
+                f"Product ID: {ProductID} was not found in the database. It may have been deleted.")
+            self.populate_livestock_product()   # reload so the old row disappears from the table
             return
 
         # Only reached when the database delete succeeded: reload the table and drop-downs
