@@ -153,23 +153,23 @@ PlotID char(4) not null,
 PlantedDate date not null,
 HarvestDate date not null,
 Manager char(3) not null,
+Quantity int not null,
+Unit varchar(20) not null,
 foreign key (CropID) references Crops(CropID),
 foreign key (PlotID) references Plots(PlotID),
 foreign key (Manager) references Users(UserID)
 );
 
 insert into CropCycle values
-('CC001', 'PROD002', 'P001', '2026-06-01', '2026-10-29', '003'),
-('CC002', 'PROD001', 'P003', '2026-06-01', '2026-09-29', '003'),
-('CC003', 'PROD003', 'P002', '2026-06-01', '2026-11-28', '004'),
-('CC004', 'PROD004', 'P005', '2026-06-01', '2027-06-01', '003'),
-('CC005', 'PROD005', 'P006', '2026-06-01', '2026-09-09', '004'),
-('CC006', 'PROD006', 'P007', '2026-06-01', '2026-08-30', '004');
+('CC001', 'PROD002', 'P001', '2026-06-01', '2026-10-29', '003', 100,'g'),
+('CC002', 'PROD001', 'P003', '2026-06-01', '2026-09-29', '003', 500, 'g'),
+('CC003', 'PROD003', 'P002', '2026-06-01', '2026-11-28', '004', 300, 'g'),
+('CC004', 'PROD004', 'P005', '2026-06-01', '2027-06-01', '003', 300, 'g'),
+('CC005', 'PROD005', 'P006', '2026-06-01', '2026-09-09', '004', 600, 'g'),
+('CC006', 'PROD006', 'P007', '2026-06-01', '2026-08-30', '004', 700, 'g');
 
 --Crop production: how much was harvested, in grams (the unit of the crops in the inventory).
 --Empty (NULL) until the crop is harvested. The harvested amount is added to the inventory.
-alter table CropCycle add
-Quantity int null;
 
 
 --Inventory table

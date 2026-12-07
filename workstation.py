@@ -38,7 +38,7 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         scroll.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
-        content.setMinimumSize(1570, 1000)
+        content.setMinimumSize(1600, 1200)
 
         scroll.setWidget(content)
         self.setCentralWidget(scroll)

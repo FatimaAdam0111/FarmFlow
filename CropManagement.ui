@@ -1213,10 +1213,10 @@ background-color: #b3ce9a;
        <number>0</number>
       </property>
       <property name="columnCount">
-       <number>7</number>
+       <number>8</number>
       </property>
       <attribute name="horizontalHeaderDefaultSectionSize">
-       <number>150</number>
+       <number>130</number>
       </attribute>
       <column>
        <property name="text">
@@ -1251,6 +1251,11 @@ background-color: #b3ce9a;
       <column>
        <property name="text">
         <string>Quantity</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Unit</string>
        </property>
       </column>
      </widget>

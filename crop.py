@@ -40,7 +40,7 @@ class CropWindow(QtWidgets.QMainWindow):
         scroll.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
-        content.setMinimumSize(1570, 1000)
+        content.setMinimumSize(1600, 1200)
 
         scroll.setWidget(content)
         self.setCentralWidget(scroll)
@@ -178,7 +178,8 @@ class CropWindow(QtWidgets.QMainWindow):
 
         # Only reached when the database insert succeeded
         add_table_row(self.cropTable, [cropID, cropName, category, GrowthDuration])
-
+        self.populate_crops()
+        self.populate_lists()
         QtWidgets.QMessageBox.information(
             self, "crop Added", f"crop ID: {cropID} has been inserted successfully.")
         self.cropID.setText(preview_id(*PRODUCT_ID))
@@ -249,6 +250,8 @@ class CropWindow(QtWidgets.QMainWindow):
 
         QtWidgets.QMessageBox.information(
             self, "crop Updated", f"crop ID: {cropID} has been updated successfully.")
+        self.populate_crops()
+        self.populate_lists()
         self.cropTable.clearSelection()
         self.cropID.setText(preview_id(*PRODUCT_ID))
         self.cropName.clear()
@@ -353,7 +356,7 @@ class CropWindow(QtWidgets.QMainWindow):
 
         # Only reached when the database insert succeeded
         add_table_row(self.plotTable, [PlotID, PlotName, PlotStatus])
-
+        self.populate_lists()
         QtWidgets.QMessageBox.information(
             self, "Plot Added", f"Plot ID: {PlotID} has been inserted successfully.")
         self.plotID.setText(preview_id(*PLOT_ID))
@@ -481,7 +484,7 @@ class CropWindow(QtWidgets.QMainWindow):
             # Show the plot name, crop name and the Manager's name (from Users) instead of IDs
             # ISNULL shows an empty Quantity (instead of "None") when the crop is not harvested yet
             rows = fetch_all("""SELECT CropcycleID,PlotName, ProductName, Username, PlantedDate, HarvestDate,
-                                       ISNULL(CONVERT(varchar(20), CC.Quantity), '')
+                                        CC.Quantity, CC.Unit
                                 FROM CropCycle CC JOIN Products P ON P.ProductID=CC.CropID JOIN Plots Pl on Pl.PlotID=CC.PLotID
                                 JOIN Users U ON U.UserID=CC.Manager""")
         except pyodbc.Error as error:
@@ -548,8 +551,8 @@ class CropWindow(QtWidgets.QMainWindow):
         cycleID, cropID, plotID, manager, planted, harvest, quantity = values
 
         sql_query = """INSERT INTO CropCycle
-                           (CropcycleID, CropID, PlotID, PlantedDate, HarvestDate, Manager, Quantity)
-                       VALUES (?, ?, ?, ?, ?, ?, ?)"""
+                           (CropcycleID, CropID, PlotID, PlantedDate, HarvestDate, Manager, Quantity, Unit)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, 'g')"""
         try:
             # The crop cycle and the inventory change are saved together, or neither is saved
             with transaction() as cursor:
