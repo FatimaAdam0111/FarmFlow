@@ -133,6 +133,7 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         self.workstationName.clear()
         self.description.clear()   # this box holds the "Assigned To" Manager's username
         self.populate_recipes()    # no workstation selected -> show all recipes again
+        self.populate_ingredients()   # and no recipe selected -> no ingredients
 
     def populate_workstation(self):
         try:
@@ -157,8 +158,9 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         self.workstationID.setText(get_cell_text(self.workstationTable, selected_row, 0))
         self.workstationName.setText(get_cell_text(self.workstationTable, selected_row, 1))
         self.description.setText(get_cell_text(self.workstationTable, selected_row, 2))
-        # Show the recipes of this workstation
+        # Show the recipes of this workstation (no recipe is selected yet, so no ingredients)
         self.populate_recipes()
+        self.populate_ingredients()
 
     def _read_form(self):
         """Returns (id, name, assigned_to user ID, assigned_to username), or None if the form is not valid."""
@@ -249,6 +251,9 @@ class WorkstationWindow(QtWidgets.QMainWindow):
 
         self.workstationTable.setItem(selected_row, 1, QTableWidgetItem(workstationName))
         self.workstationTable.setItem(selected_row, 2, QTableWidgetItem(assignedName))
+        # The production drop-down and table show the workstation's name
+        self.populate_production_recipes()
+        self.populate_production()
         QtWidgets.QMessageBox.information(
             self, "Workstation Updated", f"Workstation ID: {workstationID} has been updated successfully.")
         self.clear_form()
@@ -260,6 +265,14 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         if selected_row is None:
             return
         workstationID = get_cell_text(self.workstationTable, selected_row, 0)
+        workstationName = get_cell_text(self.workstationTable, selected_row, 1)
+
+        # Ask first, because a deleted workstation cannot be brought back
+        answer = QtWidgets.QMessageBox.question(
+            self, "Delete Workstation",
+            f"Delete workstation {workstationID.strip()} ({workstationName.strip()})?\n\nThis cannot be undone.")
+        if answer != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
 
         try:
             with transaction() as cursor:
@@ -378,6 +391,7 @@ class WorkstationWindow(QtWidgets.QMainWindow):
             return
 
         self.populate_recipes()   # reload so the table shows the product name
+        self.populate_production_recipes()   # the new recipe can be used for production straight away
         QtWidgets.QMessageBox.information(
             self, "Recipe Added", f"Recipe ID: {recipeID} has been inserted successfully.")
         self.clear_rform()
@@ -403,6 +417,10 @@ class WorkstationWindow(QtWidgets.QMainWindow):
                 "To use a different ID, add a new recipe instead.")
             return
 
+        # A recipe used for production must not change (see _recipe_in_use)
+        if self._recipe_in_use(selectedID, "it cannot be changed"):
+            return
+
         # The workstation is not changed: the recipe stays at the workstation it was added to
         sql_query = """UPDATE Recipe
                        SET OutputProductID = ?, OutputProductQuantity = ?, Unit = ?
@@ -422,6 +440,7 @@ class WorkstationWindow(QtWidgets.QMainWindow):
             return
 
         self.populate_recipes()   # reload so the table shows the product name
+        self.populate_production_recipes()   # the production drop-down shows the recipe's product and unit
         QtWidgets.QMessageBox.information(
             self, "Recipe Updated", f"Recipe ID: {recipeID} has been updated successfully.")
         self.clear_rform()
@@ -459,9 +478,29 @@ class WorkstationWindow(QtWidgets.QMainWindow):
             return
 
         self.recipeTable.removeRow(selected_row)
+        self.populate_production_recipes()   # the recipe can no longer be used for production
         QtWidgets.QMessageBox.information(
             self, "Recipe Deleted", f"Recipe ID: {recipeID} has been deleted successfully.")
         self.clear_rform()
+
+    def _recipe_in_use(self, recipeID, action):
+        """
+        A recipe that has been used for production must stay as it is: updating or deleting
+        that production undoes it with the recipe's ingredients, so they must not change.
+        Shows a warning and returns True if the recipe has production records.
+        """
+        try:
+            count = fetch_one("SELECT COUNT(*) FROM FarmProduction WHERE RecipeID = ?", (recipeID,))[0]
+        except pyodbc.Error as error:
+            show_database_error(self, error, f"check recipe {recipeID}")
+            return True
+        if count > 0:
+            QtWidgets.QMessageBox.warning(
+                self, "Recipe Already Used",
+                f"Recipe {recipeID} has already been used for {count} production record(s), so {action}.\n\n"
+                "To use different ingredients or amounts, add a new recipe instead.")
+            return True
+        return False
 
     def clear_iform(self):
         self.ingredientsTable.clearSelection()
@@ -530,6 +569,10 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         quantity = parse_whole_number(self, "Quantity", self.quantity.text())
         if quantity is None:
             return None
+        # An ingredient that is not used at all does not belong in the recipe
+        if quantity == 0:
+            QtWidgets.QMessageBox.warning(self, "Invalid Input", "Quantity must be greater than 0.")
+            return None
         return recipeID, ingredientID, quantity, unit
 
     def addingredient(self):
@@ -540,6 +583,9 @@ class WorkstationWindow(QtWidgets.QMainWindow):
             return
         recipeID, ingredientID, quantity, unit = values
         ingredientName = self.ingredient.currentText()
+        # A recipe used for production must not change (see _recipe_in_use)
+        if self._recipe_in_use(recipeID, "its ingredients cannot be changed"):
+            return
 
         sql_query = """INSERT INTO RecipeIngredient (RecipeID, IngredientProductID, Quantity, Unit)
                        VALUES (?, ?, ?, ?)"""
@@ -580,6 +626,9 @@ class WorkstationWindow(QtWidgets.QMainWindow):
                 "The recipe and ingredient cannot be changed.\n\n"
                 "To use a different ingredient, delete this row and add a new one instead.")
             return
+        # A recipe used for production must not change (see _recipe_in_use)
+        if self._recipe_in_use(recipeID, "its ingredients cannot be changed"):
+            return
 
         sql_query = """UPDATE RecipeIngredient
                        SET Quantity = ?, Unit = ?
@@ -613,6 +662,15 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         recipeID = self.shownRecipeID   # the table only shows this recipe's ingredients
         ingredientName = get_cell_text(self.ingredientsTable, selected_row, 0).strip()
         ingredientID = get_cell_text(self.ingredientsTable, selected_row, 3).strip()   # hidden product ID
+
+        # A recipe used for production must not change (see _recipe_in_use)
+        if self._recipe_in_use(recipeID, "its ingredients cannot be changed"):
+            return
+        # Ask first, because a deleted ingredient cannot be brought back
+        answer = QtWidgets.QMessageBox.question(
+            self, "Delete Ingredient", f"Remove {ingredientName} from recipe {recipeID}?")
+        if answer != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
 
         sql_query = """DELETE FROM RecipeIngredient
                        WHERE RecipeID = ? AND IngredientProductID = ?"""
@@ -656,18 +714,19 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         self.recipeUnits = {}   # recipe ID -> unit of the product it makes
         for recipeID, productName, workstationName, unit in rows:
             recipeID = recipeID.strip()
+            # The unit is stored first: adding the item can already call show_recipe_unit
+            self.recipeUnits[recipeID] = unit.strip()
             # Shown: "Bread (Bakery Station)"   Hidden: the recipe ID
             self.product_2.addItem(f"{productName} ({workstationName})", recipeID)
-            self.recipeUnits[recipeID] = unit.strip()
         self.show_recipe_unit()
         return True
 
     def show_recipe_unit(self):
         """The production is always in the unit of the recipe, so the Unit box follows the chosen recipe."""
         recipeID = self.product_2.currentData()
-        if recipeID is None:
+        unit = self.recipeUnits.get(recipeID)
+        if unit is None:
             return
-        unit = self.recipeUnits[recipeID]
         if self.unit_2.findText(unit) < 0:
             self.unit_2.addItem(unit)   # e.g. "unit" or "jar" are not in the .ui drop-down
         self.unit_2.setCurrentText(unit)
@@ -729,18 +788,20 @@ class WorkstationWindow(QtWidgets.QMainWindow):
             return None
         return orderID, orderDate, recipeID, quantity
 
-    def recipe_stock_changes(self, recipeID, quantity):
+    def recipe_stock_changes(self, cursor, recipeID, quantity):
         """
         Works out how making `quantity` of a recipe's product changes the inventory.
+        Runs inside the caller's transaction (`cursor`), so the recipe is read in the same
+        transaction that changes the inventory.
 
         Returns (changes, problem):
           changes = list of (productID, amount, unit). Ingredients have a negative
                     amount (used up), the finished product a positive one (made).
           problem = a message if the recipe cannot make this quantity, otherwise None.
         """
-        recipe = fetch_one("""SELECT R.OutputProductID, R.OutputProductQuantity, R.Unit, P.ProductName
-                              FROM Recipe R JOIN Products P ON P.ProductID = R.OutputProductID
-                              WHERE R.RecipeID = ?""", (recipeID,))
+        recipe = cursor.execute("""SELECT R.OutputProductID, R.OutputProductQuantity, R.Unit, P.ProductName
+                                   FROM Recipe R JOIN Products P ON P.ProductID = R.OutputProductID
+                                   WHERE R.RecipeID = ?""", (recipeID,)).fetchone()
         if recipe is None:
             return None, f"Recipe {recipeID} does not exist."
         outputID, batchSize, unit, productName = recipe[0].strip(), recipe[1], recipe[2].strip(), recipe[3]
@@ -751,8 +812,8 @@ class WorkstationWindow(QtWidgets.QMainWindow):
                           f"so the quantity must be a multiple of {batchSize}.")
         batches = quantity // batchSize
 
-        ingredients = fetch_all("""SELECT IngredientProductID, Quantity, Unit
-                                   FROM RecipeIngredient WHERE RecipeID = ?""", (recipeID,))
+        ingredients = cursor.execute("""SELECT IngredientProductID, Quantity, Unit
+                                        FROM RecipeIngredient WHERE RecipeID = ?""", (recipeID,)).fetchall()
         if not ingredients:
             return None, f"The {productName} recipe has no ingredients yet, so nothing can be produced with it."
 
@@ -771,11 +832,13 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         orderID, orderDate, recipeID, quantity = values
 
         try:
-            changes, problem = self.recipe_stock_changes(recipeID, quantity)
-            if problem is None:
-                productID, unit = changes[-1][0], changes[-1][2]   # the finished product
-                # Inventory and production record are saved together, or neither is saved
-                with transaction() as cursor:
+            # Recipe, inventory and production record are handled in one transaction:
+            # everything is saved together, or nothing is saved
+            with transaction() as cursor:
+                changes, problem = self.recipe_stock_changes(cursor, recipeID, quantity)
+                problems = []
+                if problem is None:
+                    productID, unit = changes[-1][0], changes[-1][2]   # the finished product
                     problems = apply_stock_changes(cursor, changes)
                     if not problems:
                         # A new ID is made here, inside the transaction (the ID box only shows a preview)
@@ -828,32 +891,39 @@ class WorkstationWindow(QtWidgets.QMainWindow):
             return
 
         try:
-            old = fetch_one("SELECT RecipeID, Quantity FROM FarmProduction WHERE FarmProductionID = ? AND RecipeID IS NOT NULL",
-                            (selectedID,))
-            if old is None:
-                QtWidgets.QMessageBox.warning(
-                    self, "Production Not Found",
-                    f"Production ID: {orderID} was not found in the database. It may have been deleted.")
-                return
-            # Undo the old production (ingredients back, product out) and do the new one
-            oldChanges, problem = self.recipe_stock_changes(old[0].strip(), old[1])
-            if problem is None:
-                newChanges, problem = self.recipe_stock_changes(recipeID, quantity)
-            if problem is None:
-                undo = [(productID, -amount, unit) for productID, amount, unit in oldChanges]
-                productID, unit = newChanges[-1][0], newChanges[-1][2]   # the finished product
-                with transaction() as cursor:
-                    problems = apply_stock_changes(cursor, undo + newChanges)
-                    if not problems:
-                        # The Manager is not changed: the record stays with the Manager who added it
-                        cursor.execute("""UPDATE FarmProduction
-                                          SET ProductID = ?, ProductionDate = ?, Quantity = ?, Unit = ?, RecipeID = ?
-                                          WHERE FarmProductionID = ?""",
-                                       (productID, orderDate, quantity, unit, recipeID, selectedID))
+            # Undo + redo of the inventory and the update are saved together, or nothing is saved
+            with transaction() as cursor:
+                # The record as it is now (None means it no longer exists).
+                # UPDLOCK keeps it locked until the transaction ends.
+                old = cursor.execute("""SELECT RecipeID, Quantity FROM FarmProduction WITH (UPDLOCK)
+                                        WHERE FarmProductionID = ? AND RecipeID IS NOT NULL""",
+                                     (selectedID,)).fetchone()
+                problem = None
+                problems = []
+                if old is not None:
+                    # Undo the old production (ingredients back, product out) and do the new one
+                    oldChanges, problem = self.recipe_stock_changes(cursor, old[0].strip(), old[1])
+                    if problem is None:
+                        newChanges, problem = self.recipe_stock_changes(cursor, recipeID, quantity)
+                    if problem is None:
+                        undo = [(productID, -amount, unit) for productID, amount, unit in oldChanges]
+                        productID, unit = newChanges[-1][0], newChanges[-1][2]   # the finished product
+                        problems = apply_stock_changes(cursor, undo + newChanges)
+                        if not problems:
+                            # The Manager is not changed: the record stays with the Manager who added it
+                            cursor.execute("""UPDATE FarmProduction
+                                              SET ProductID = ?, ProductionDate = ?, Quantity = ?, Unit = ?, RecipeID = ?
+                                              WHERE FarmProductionID = ?""",
+                                           (productID, orderDate, quantity, unit, recipeID, selectedID))
         except pyodbc.Error as error:
             show_database_error(self, error, f"update production {orderID}")
             return
 
+        if old is None:
+            QtWidgets.QMessageBox.warning(
+                self, "Production Not Found",
+                f"Production ID: {orderID} was not found in the database. It may have been deleted.")
+            return
         if problem is not None:
             QtWidgets.QMessageBox.warning(self, "Cannot Produce", problem)
             return
@@ -879,25 +949,33 @@ class WorkstationWindow(QtWidgets.QMainWindow):
         orderID = get_cell_text(self.productionTable, selected_row, 0).strip()
 
         try:
-            old = fetch_one("SELECT RecipeID, Quantity FROM FarmProduction WHERE FarmProductionID = ? AND RecipeID IS NOT NULL",
-                            (orderID,))
-            if old is None:
-                QtWidgets.QMessageBox.warning(
-                    self, "Production Not Found",
-                    f"Production ID: {orderID} was not found in the database. It may have been deleted.")
-                return
-            # Undo the production: the ingredients go back, the finished product is taken out
-            oldChanges, problem = self.recipe_stock_changes(old[0].strip(), old[1])
-            if problem is None:
-                undo = [(productID, -amount, unit) for productID, amount, unit in oldChanges]
-                with transaction() as cursor:
-                    problems = apply_stock_changes(cursor, undo)
-                    if not problems:
-                        cursor.execute("DELETE FROM FarmProduction WHERE FarmProductionID = ?", (orderID,))
+            # The undo of the inventory and the delete are saved together, or nothing is saved
+            with transaction() as cursor:
+                # The record as it is now (None means it no longer exists).
+                # UPDLOCK keeps it locked until the transaction ends.
+                old = cursor.execute("""SELECT RecipeID, Quantity FROM FarmProduction WITH (UPDLOCK)
+                                        WHERE FarmProductionID = ? AND RecipeID IS NOT NULL""",
+                                     (orderID,)).fetchone()
+                problem = None
+                problems = []
+                if old is not None:
+                    # Undo the production: the ingredients go back, the finished product is taken out
+                    oldChanges, problem = self.recipe_stock_changes(cursor, old[0].strip(), old[1])
+                    if problem is None:
+                        undo = [(productID, -amount, unit) for productID, amount, unit in oldChanges]
+                        problems = apply_stock_changes(cursor, undo)
+                        if not problems:
+                            cursor.execute("DELETE FROM FarmProduction WHERE FarmProductionID = ?", (orderID,))
         except pyodbc.Error as error:
             show_database_error(self, error, f"delete production {orderID}")
             return
 
+        if old is None:
+            QtWidgets.QMessageBox.warning(
+                self, "Production Not Found",
+                f"Production ID: {orderID} was not found in the database. It may have been deleted.")
+            self.populate_production()   # reload so the old row disappears from the table
+            return
         if problem is not None:
             QtWidgets.QMessageBox.warning(self, "Cannot Undo Production", problem)
             return

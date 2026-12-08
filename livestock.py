@@ -221,6 +221,7 @@ class LivestockWindow(QtWidgets.QMainWindow):
 
         # Only reached when the database insert succeeded
         add_table_row(self.livestockTable, [LivestockID, LivestockName, Quantity])
+        self.populate_livestock_product()   # the new livestock can now be picked for a product
 
         QtWidgets.QMessageBox.information(
             self, "Livestock Added",
@@ -281,6 +282,7 @@ class LivestockWindow(QtWidgets.QMainWindow):
         # Only reached when the database update succeeded: show the new values in the table
         self.livestockTable.setItem(selected_row, 1, QTableWidgetItem(LivestockName))
         self.livestockTable.setItem(selected_row, 2, QTableWidgetItem(str(Quantity)))
+        self.populate_livestock_product()   # the products table and drop-down show the livestock's name
 
         QtWidgets.QMessageBox.information(
             self, "Livestock Updated",

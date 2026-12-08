@@ -27,6 +27,17 @@ def set_combo(combo, text):
         combo.setCurrentIndex(index)
 
 
+def growth_days(growth_duration):
+    """
+    The number of days in a growth duration such as '120 days' (or just '120').
+    Returns None if it does not start with a whole number greater than 0.
+    """
+    parts = str(growth_duration).split()
+    if parts and parts[0].isdigit() and int(parts[0]) > 0:
+        return int(parts[0])
+    return None
+
+
 class CropWindow(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
@@ -64,14 +75,26 @@ class CropWindow(QtWidgets.QMainWindow):
         self.clearButton1.clicked.connect(self.clear_pform)
 
         self.cropCycleSearch = add_search_bar(self.cropCycleTable, "Search crop cycles...")
-        # The harvested amount is added to the inventory (empty = not harvested yet)
-        self.quantity.setPlaceholderText("Harvested amount in g (leave empty if not harvested yet)")
+        # The harvested amount is added to the inventory
+        self.quantity.setPlaceholderText("Harvested amount in g")
         self.plantingDate.setCalendarPopup(True)
-        self.expectedHarvestDate.setCalendarPopup(True)
-        self.clear_dates()
+        # The harvest date is worked out from the planting date and the crop's growth duration,
+        # so it cannot be picked by hand
+        self.expectedHarvestDate.setCalendarPopup(False)
+        self.expectedHarvestDate.setReadOnly(True)
+        self.expectedHarvestDate.setButtonSymbols(QtWidgets.QAbstractSpinBox.ButtonSymbols.NoButtons)
+        self.growthDays = {}   # crop ID -> growth duration in days (filled by populate_lists)
+        self.plotStatus = {}   # plot ID -> status, e.g. 'Available' (filled by populate_lists)
         # Only load the table if the drop-downs loaded, so a down database shows one message
         if self.populate_lists():
             self.populate_cropcycle()
+        self.clear_dates()
+        # A new planting date or crop -> work out the harvest date again
+        self.plantingDate.dateChanged.connect(self.update_harvest_date)
+        self.crop.currentIndexChanged.connect(self.update_harvest_date)
+        # Picking a plot that is not Available shows an error straight away
+        # (activated = picked by the user, not changed by the code)
+        self.plot.activated.connect(self.check_plot_choice)
         self.cropCycleTable.itemSelectionChanged.connect(self.get_selected_cropcycle_data)
         self.addButton2.clicked.connect(self.addcropcycle)
         self.updateButton2.clicked.connect(self.updatecropcycle)
@@ -156,6 +179,10 @@ class CropWindow(QtWidgets.QMainWindow):
         if not check_required_fields(self, {"Crop ID": cropID, "Crop Name": cropName,
                                             "Category": category, "Growth Duration": GrowthDuration}):
             return
+        # Harvest dates are worked out from the growth duration, so it must be a number of days
+        GrowthDuration = self._check_growth_duration(GrowthDuration)
+        if GrowthDuration is None:
+            return
 
         try:
             # Both inserts are saved together, or neither is saved
@@ -207,6 +234,10 @@ class CropWindow(QtWidgets.QMainWindow):
         if not check_required_fields(self, {"Crop ID": cropID, "Crop Name": cropName,
                                             "Category": category, "Growth Duration": GrowthDuration}):
             return
+        # Harvest dates are worked out from the growth duration, so it must be a number of days
+        GrowthDuration = self._check_growth_duration(GrowthDuration)
+        if GrowthDuration is None:
+            return
 
         # The ID identifies the crop (other tables point to it), so it cannot be changed here
         if cropID != selectedCropID.strip():
@@ -252,6 +283,7 @@ class CropWindow(QtWidgets.QMainWindow):
             self, "crop Updated", f"crop ID: {cropID} has been updated successfully.")
         self.populate_crops()
         self.populate_lists()
+        self.populate_cropcycle()   # the crop production table shows the crop's name
         self.cropTable.clearSelection()
         self.cropID.setText(preview_id(*PRODUCT_ID))
         self.cropName.clear()
@@ -266,6 +298,13 @@ class CropWindow(QtWidgets.QMainWindow):
         if selected_row is None:
             return
         cropID = get_cell_text(self.cropTable, selected_row, 0)
+        cropName = get_cell_text(self.cropTable, selected_row, 1)
+
+        # Ask first, because a deleted crop cannot be brought back
+        answer = QtWidgets.QMessageBox.question(
+            self, "Delete Crop", f"Delete crop {cropID.strip()} ({cropName.strip()})?\n\nThis cannot be undone.")
+        if answer != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
 
         try:
             # Delete the crop and its product together, or not at all
@@ -285,6 +324,7 @@ class CropWindow(QtWidgets.QMainWindow):
 
         # Only reached when the database delete succeeded
         self.cropTable.removeRow(selected_row)
+        self.populate_lists()   # the crop can no longer be picked for crop production
 
         QtWidgets.QMessageBox.information(
             self, "crop Deleted",
@@ -294,6 +334,19 @@ class CropWindow(QtWidgets.QMainWindow):
         self.cropName.clear()
         self.growthDuration.clear()
         self.category.setCurrentIndex(0)
+
+    def _check_growth_duration(self, GrowthDuration):
+        """
+        Returns the growth duration written as e.g. '120 days',
+        or shows a warning and returns None if it is not a whole number of days.
+        """
+        days = growth_days(GrowthDuration)
+        if days is None:
+            QtWidgets.QMessageBox.warning(
+                self, "Invalid Growth Duration",
+                "Growth Duration must be a whole number of days, e.g. 120 or 120 days.")
+            return None
+        return f"{days} days"
 
     def clear_cform(self):
         self.cropTable.clearSelection()
@@ -412,6 +465,8 @@ class CropWindow(QtWidgets.QMainWindow):
         # Only reached when the database update succeeded: show the new values in the table
         self.plotTable.setItem(selected_row, 1, QTableWidgetItem(PlotName))
         self.plotTable.setItem(selected_row, 2, QTableWidgetItem(PlotStatus))
+        self.populate_lists()        # the plot's new status decides if it can be used for a crop
+        self.populate_cropcycle()    # the crop production table shows the plot's name
 
         QtWidgets.QMessageBox.information(
             self, "Plot Updated", f"Plot ID: {PlotID} has been updated successfully.")
@@ -428,6 +483,13 @@ class CropWindow(QtWidgets.QMainWindow):
         if selected_row is None:
             return
         PlotID = get_cell_text(self.plotTable, selected_row, 0)
+        PlotName = get_cell_text(self.plotTable, selected_row, 1)
+
+        # Ask first, because a deleted plot cannot be brought back
+        answer = QtWidgets.QMessageBox.question(
+            self, "Delete Plot", f"Delete plot {PlotID.strip()} ({PlotName.strip()})?\n\nThis cannot be undone.")
+        if answer != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
 
         sql_query = """DELETE FROM Plots
                        WHERE PlotID = ?
@@ -442,6 +504,7 @@ class CropWindow(QtWidgets.QMainWindow):
 
         # Only reached when the database delete succeeded
         self.plotTable.removeRow(selected_row)
+        self.populate_lists()   # the plot can no longer be picked for crop production
 
         QtWidgets.QMessageBox.information(
             self, "Plot Deleted",
@@ -460,29 +523,82 @@ class CropWindow(QtWidgets.QMainWindow):
     def populate_lists(self):
         """Fills the Crop, Plot and Manager drop-downs. Returns False if the database could not be read."""
         try:
-            # Each query returns (ID, name): the drop-downs show the name and keep the ID hidden
-            crops = fetch_all("""SELECT C.CropID, P.ProductName FROM Crops C
+            # Each query returns (ID, name, ...): the drop-downs show the name and keep the ID hidden
+            crops = fetch_all("""SELECT C.CropID, P.ProductName, C.GrowthDuration FROM Crops C
                                  JOIN Products P ON P.ProductID = C.CropID ORDER BY C.CropID""")
-            plots = fetch_all("SELECT PlotID, PlotName FROM Plots ORDER BY PlotID")
+            plots = fetch_all("SELECT PlotID, PlotName, Status FROM Plots ORDER BY PlotID")
             managers = fetch_all("SELECT UserID, Username FROM Users WHERE Role = 'Manager' ORDER BY UserID")
         except pyodbc.Error as error:
             show_database_error(self, error, "load the crop cycle lists")
             return False
+
+        # Remembered for the harvest date and the plot check
+        self.growthDays = {str(row[0]).strip(): growth_days(row[2]) for row in crops}
+        self.plotStatus = {str(row[0]).strip(): str(row[2]).strip() for row in plots}
 
         for combo, rows in ((self.crop, crops), (self.plot, plots), (self.manager, managers)):
             combo.clear()
             for row in rows:
                 combo.addItem(str(row[1]).strip(), str(row[0]).strip())   # (shown name, hidden ID)
 
+        # A new crop can only be planted on an Available plot, so one is selected to start with
+        self.select_available_plot()
         # A Manager always sees their own name (new crop production is saved under them)
         set_combo(self.manager, current_user["Username"] or "")
+        self.update_harvest_date()
         return True
+
+    def update_harvest_date(self):
+        """Harvest date = planting date + the chosen crop's growth duration (from the Crops table)."""
+        days = self.growthDays.get(self.crop.currentData())
+        if days is not None:
+            self.expectedHarvestDate.setDate(self.plantingDate.date().addDays(days))
+
+    def select_available_plot(self):
+        """Selects the first Available plot in the Plot drop-down (if there is one)."""
+        for index in range(self.plot.count()):
+            if self.plotStatus.get(self.plot.itemData(index)) == "Available":
+                self.plot.setCurrentIndex(index)
+                return
+
+    def _selected_cycle_plot(self):
+        """The plot ID of the crop cycle selected in the table (None if no row is selected)."""
+        selected_row = get_selected_row(self.cropCycleTable)
+        if selected_row is None:
+            return None
+        index = self.plot.findText(get_cell_text(self.cropCycleTable, selected_row, 1).strip())
+        return self.plot.itemData(index) if index >= 0 else None
+
+    def check_plot_choice(self):
+        """Called when the user picks a plot: only Available plots can be used for a crop."""
+        plotID = self.plot.currentData()
+        status = self.plotStatus.get(plotID, "")
+        # The plot of the crop cycle being updated may stay as it is
+        if status == "Available" or plotID == self._selected_cycle_plot():
+            return
+        QtWidgets.QMessageBox.warning(
+            self, "Plot Not Available",
+            f"Plot {self.plot.currentText()} is {status}. Only Available plots can be used for a crop.")
+        self.select_available_plot()
+
+    def _plot_problem(self, cursor, plotID):
+        """
+        Checks the plot inside the caller's transaction (another user may have changed it
+        since the drop-down was loaded). Returns an error message, or None if it is Available.
+        UPDLOCK keeps the plot's row locked until the transaction ends.
+        """
+        row = cursor.execute("SELECT PlotName, Status FROM Plots WITH (UPDLOCK) WHERE PlotID = ?",
+                             (plotID,)).fetchone()
+        if row is None:
+            return "The selected plot no longer exists."
+        if row[1].strip() != "Available":
+            return f"Plot {row[0].strip()} is {row[1].strip()}. Only Available plots can be used for a crop."
+        return None
 
     def populate_cropcycle(self):
         try:
             # Columns are named explicitly so the order always matches the table headers
             # Show the plot name, crop name and the Manager's name (from Users) instead of IDs
-            # ISNULL shows an empty Quantity (instead of "None") when the crop is not harvested yet
             rows = fetch_all("""SELECT CropcycleID,PlotName, ProductName, Username, PlantedDate, HarvestDate,
                                         CC.Quantity, CC.Unit
                                 FROM CropCycle CC JOIN Products P ON P.ProductID=CC.CropID JOIN Plots Pl on Pl.PlotID=CC.PLotID
@@ -494,25 +610,25 @@ class CropWindow(QtWidgets.QMainWindow):
         fill_table(self.cropCycleTable, rows)
 
         header = self.cropCycleTable.horizontalHeader()
-        for column in range(7):
+        for column in range(8):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch)
 
     def get_selected_cropcycle_data(self):
         selected_row = get_selected_row(self.cropCycleTable)
         if selected_row is None:
             return
-        # Columns: 0 Production ID, 1 Plot Name, 2 Crop, 3 Manager, 4 Planted date, 5 Harvest date, 6 Quantity
+        # Columns: 0 Production ID, 1 Plot Name, 2 Crop, 3 Manager, 4 Planted date, 5 Harvest date,
+        #          6 Quantity, 7 Unit
         self.cycleID.setText(get_cell_text(self.cropCycleTable, selected_row, 0).strip())
         self.quantity.setText(get_cell_text(self.cropCycleTable, selected_row, 6))
         set_combo(self.plot, get_cell_text(self.cropCycleTable, selected_row, 1))
         set_combo(self.crop, get_cell_text(self.cropCycleTable, selected_row, 2))
         set_combo(self.manager, get_cell_text(self.cropCycleTable, selected_row, 3))
         planted = QDate.fromString(get_cell_text(self.cropCycleTable, selected_row, 4)[:10], DATE_FORMAT)
-        harvest = QDate.fromString(get_cell_text(self.cropCycleTable, selected_row, 5)[:10], DATE_FORMAT)
         if planted.isValid():
             self.plantingDate.setDate(planted)
-        if harvest.isValid():
-            self.expectedHarvestDate.setDate(harvest)
+        # The harvest date follows from the planting date and the crop (update_harvest_date)
+        self.update_harvest_date()
 
     def _read_form(self):
         """Returns (cycle, crop, plot, manager, planted, harvest, quantity), or None if the form is not valid."""
@@ -523,22 +639,30 @@ class CropWindow(QtWidgets.QMainWindow):
         # Always the logged-in Manager (the Manager drop-down cannot be changed by hand)
         manager = current_user["UserID"] or ""
         planted = self.plantingDate.date()
-        harvest = self.expectedHarvestDate.date()
+        quantityText = self.quantity.text().strip()
 
-        if not check_required_fields(self, {"Cycle ID": cycleID, "Crop": cropID,
-                                            "Plot": plotID, "Manager": manager}):
+        if not check_required_fields(self, {"Cycle ID": cycleID, "Crop": cropID, "Plot": plotID,
+                                            "Manager": manager, "Quantity": quantityText}):
             return None
-        if harvest <= planted:
+
+        # The harvest date = planting date + the crop's growth duration (from the Crops table)
+        days = self.growthDays.get(cropID)
+        if days is None:
             QtWidgets.QMessageBox.warning(
-                self, "Invalid Dates", "The expected harvest date must be after the planting date.")
+                self, "Invalid Growth Duration",
+                f"The growth duration of {self.crop.currentText()} is not a number of days, "
+                "so the harvest date cannot be worked out.\n\n"
+                "An Admin can fix it in the Crops table (e.g. 120 days).")
             return None
-        # The harvested quantity (in grams) is only filled in once the crop is harvested.
-        # None = not harvested yet.
-        quantity = None
-        if self.quantity.text().strip() != "":
-            quantity = parse_whole_number(self, "Quantity", self.quantity.text())
-            if quantity is None:
-                return None
+        harvest = planted.addDays(days)
+
+        # The harvested quantity, in grams (the unit of crops in the inventory and the recipes)
+        quantity = parse_whole_number(self, "Quantity", quantityText)
+        if quantity is None:
+            return None
+        if quantity == 0:
+            QtWidgets.QMessageBox.warning(self, "Invalid Input", "Quantity must be greater than 0.")
+            return None
         return (cycleID, cropID, plotID, manager,
                 planted.toString(DATE_FORMAT), harvest.toString(DATE_FORMAT), quantity)
 
@@ -556,17 +680,24 @@ class CropWindow(QtWidgets.QMainWindow):
         try:
             # The crop cycle and the inventory change are saved together, or neither is saved
             with transaction() as cursor:
-                # A harvested crop is added to the inventory
-                changes = [] if quantity is None else [(cropID, quantity, CROP_UNIT)]
-                problems = apply_stock_changes(cursor, changes)
-                if not problems:
-                    # A new ID is made here, inside the transaction (the ID box only shows a preview)
-                    cycleID = next_id(cursor, *CROP_CYCLE_ID)
-                    cursor.execute(sql_query, (cycleID, cropID, plotID, planted, harvest, manager, quantity))
+                # Only an Available plot can be used for a new crop
+                plotProblem = self._plot_problem(cursor, plotID)
+                problems = []
+                if plotProblem is None:
+                    # The harvest is added to the inventory
+                    problems = apply_stock_changes(cursor, [(cropID, quantity, CROP_UNIT)])
+                    if not problems:
+                        # A new ID is made here, inside the transaction (the ID box only shows a preview)
+                        cycleID = next_id(cursor, *CROP_CYCLE_ID)
+                        cursor.execute(sql_query, (cycleID, cropID, plotID, planted, harvest, manager, quantity))
         except pyodbc.Error as error:
             show_database_error(self, error, "add the crop cycle")
             return
 
+        if plotProblem is not None:
+            QtWidgets.QMessageBox.warning(self, "Plot Not Available", plotProblem)
+            self.populate_lists()   # the plot's status has changed since the list was loaded
+            return
         if problems:
             # e.g. the inventory keeps this crop in kg instead of g
             QtWidgets.QMessageBox.warning(
@@ -608,19 +739,23 @@ class CropWindow(QtWidgets.QMainWindow):
             with transaction() as cursor:
                 # The record as it is now (None means it no longer exists).
                 # UPDLOCK keeps it locked until the transaction ends.
-                old = cursor.execute("SELECT CropID, Quantity FROM CropCycle WITH (UPDLOCK) WHERE CropcycleID = ?",
-                                     (selectedID,)).fetchone()
+                old = cursor.execute("""SELECT CropID, Quantity, PlotID FROM CropCycle WITH (UPDLOCK)
+                                        WHERE CropcycleID = ?""", (selectedID,)).fetchone()
+                plotProblem = None
                 problems = []
                 if old is not None:
-                    # Take the old harvest back out of the inventory and add the new one
-                    changes = []
-                    if old[1] is not None:
-                        changes.append((old[0].strip(), -old[1], CROP_UNIT))
-                    if quantity is not None:
+                    # The crop can only be moved to another plot if that plot is Available
+                    if plotID != old[2].strip():
+                        plotProblem = self._plot_problem(cursor, plotID)
+                    if plotProblem is None:
+                        # Take the old harvest back out of the inventory and add the new one
+                        changes = []
+                        if old[1] is not None:
+                            changes.append((old[0].strip(), -old[1], CROP_UNIT))
                         changes.append((cropID, quantity, CROP_UNIT))
-                    problems = apply_stock_changes(cursor, changes)
-                    if not problems:
-                        cursor.execute(sql_query, (cropID, plotID, planted, harvest, quantity, selectedID))
+                        problems = apply_stock_changes(cursor, changes)
+                        if not problems:
+                            cursor.execute(sql_query, (cropID, plotID, planted, harvest, quantity, selectedID))
         except pyodbc.Error as error:
             show_database_error(self, error, f"update crop cycle {cycleID}")
             return
@@ -629,6 +764,9 @@ class CropWindow(QtWidgets.QMainWindow):
             QtWidgets.QMessageBox.warning(
                 self, "Crop Cycle Not Found",
                 f"Cycle ID: {cycleID} was not found in the database. It may have been deleted.")
+            return
+        if plotProblem is not None:
+            QtWidgets.QMessageBox.warning(self, "Plot Not Available", plotProblem)
             return
         if problems:
             # e.g. some of the old harvest has already been used, so it cannot be taken back out
@@ -690,12 +828,12 @@ class CropWindow(QtWidgets.QMainWindow):
         self.cropCycleTable.clearSelection()
         self.cycleID.setText(preview_id(*CROP_CYCLE_ID))
         self.crop.setCurrentIndex(0)
-        self.plot.setCurrentIndex(0)
+        self.select_available_plot()   # a new crop needs an Available plot
         self.quantity.clear()
         # A Manager always sees their own name (new crop production is saved under them)
         set_combo(self.manager, current_user["Username"] or "")
         self.clear_dates()
+
     def clear_dates(self):
-        today = QDate.currentDate()
-        self.plantingDate.setDate(today)
-        self.expectedHarvestDate.setDate(today.addDays(1))
+        self.plantingDate.setDate(QDate.currentDate())
+        self.update_harvest_date()   # harvest date = planting date + growth duration

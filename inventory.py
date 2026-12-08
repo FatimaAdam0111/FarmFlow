@@ -31,7 +31,8 @@ class InventoryWindow(QtWidgets.QMainWindow):
         QtWidgets.QMessageBox.warning(
             self, "Access Denied",
             "The inventory cannot be changed here.\n\n"
-            "It is updated automatically when a Manager records workstation production.")
+            "It is updated automatically when a Manager records production\n"
+            "(crop production, livestock production or workstation production).")
 
     def go_back(self):
             from menu import MenuWindow

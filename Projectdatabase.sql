@@ -168,8 +168,8 @@ insert into CropCycle values
 ('CC005', 'PROD005', 'P006', '2026-06-01', '2026-09-09', '004', 600, 'g'),
 ('CC006', 'PROD006', 'P007', '2026-06-01', '2026-08-30', '004', 700, 'g');
 
---Crop production: how much was harvested, in grams (the unit of the crops in the inventory).
---Empty (NULL) until the crop is harvested. The harvested amount is added to the inventory.
+--Crop production: Quantity is how much was harvested, in grams (the unit of the crops in the inventory).
+--HarvestDate = PlantedDate + the crop's GrowthDuration. The harvested amount is added to the inventory.
 
 
 --Inventory table
